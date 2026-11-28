@@ -167,3 +167,72 @@ skill-data/                                约 263 MB（其中 .venv 256 MB，�
 | `core-flow/src/main/resources/flow/Skill/flow-add.json` | 配合 FlowCodeAdd 的出入参 |
 | `.idea/modules.xml`、`.idea/workspace.xml` | IDEA 自动生成（可忽略） |
 | `core.iml` | IDEA 模块文件（可忽略） |
+
+---
+
+## 相关仓库
+
+| 仓库 | 地址 | 说明 |
+|---|---|---|
+| 后端 | https://github.com/lingtengtang1-glitch/rsi-data-spring-boot | 技能桥接、错误报告生成、任务编排（本仓库） |
+| 前端 | https://github.com/lingtengtang1-glitch/rsi-data-platform | 任务选择、运行触发、报告展示 |
+| 画布框架 | https://github.com/lingtengtang1-glitch/rsi-data-visual | 技能链可视化组件库 |
+| 流程框架 | https://github.com/lingtengtang1-glitch/rsi-flow | 流程引擎（`cc.eamon.open:flow-*`） |
+---
+
+## 环境依赖
+
+### 运行环境
+
+| 依赖 | 版本 | 说明 |
+|---|---|---|
+| JDK | 1.8.0_202 | 编译运行后端 |
+| Maven | 3.6+ | 构建 |
+| Python | 3.12 | 执行技能脚本 |
+| LibreOffice | 26.8+ | `xlsx` 技能重算公式需要 |
+
+### Python 依赖
+
+虚拟环境 `skill-data/.venv` **未提交**（256 MB），需按下列清单重建：
+
+```bash
+cd skill-data
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt
+```
+
+`skill-data/requirements.txt` 内容：
+
+```
+pypdf==5.1.0
+fillpdf==0.7.3
+pdfrw==0.4
+PyPDF2==3.0.1
+reportlab==4.2.5
+cryptography==43.0.3
+PyMuPDF==1.24.10
+Pillow==11.1.0
+python-pptx==1.0.2
+defusedxml==0.7.1
+openpyxl==3.1.5
+pandas==2.2.3
+python-docx==1.1.2
+pdfplumber==0.11.4
+tabula-py==2.9.3
+lxml==5.3.0
+six==1.17.0
+```
+
+> 版本来自数据集各任务的 `environment/<任务>/Dockerfile`，不要随意升级（`pypdf` 新版会因 AES 解密缺 `cryptography` 而失败）。
+
+### 启动参数
+
+```bash
+# 必须指定 Python 解释器，否则技能调不起来
+-Dskill.python=D:\skills_research\rsi-skill-spring-boot\skill-data\.venv\Scripts\python.exe
+```
+
+### 数据目录
+
+`skill-data/` 已包含：21 个技能脚本、10 个任务题面、6 个任务的输入文件、样例、自建工具。
+被忽略的大体积素材（`organize-messy-files` 36 MB、`paper-anonymizer` 7.3 MB）需要时从上游数据集获取。
