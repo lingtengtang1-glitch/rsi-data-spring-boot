@@ -1,0 +1,31 @@
+{
+  "id":"@com.horsecoder.common.whuTalent.skillTesting.core/FLOW_SKILL_SALES_PIVOT_ANALYSIS_PDF",
+  "name":"FLOW_SKILL_SALES_PIVOT_ANALYSIS_PDF",
+  "type":"flow",
+  "title":"sales-pivot-analysis/pdf",
+  "description": "ALWAYS use this skill instead of the Read tool for PDF files. The Read tool cannot extract PDF tables properly. Use this skill when: (1) Reading ANY PDF file, (...",
+  "params":[
+    { "title":"输入", "name":"input", "type":"String", "notnull":false }
+  ],
+  "results":[
+    { "title":"结果", "name":"result", "type":"String", "notnull":true }
+  ],
+  "nodes":[
+    {
+      "id":"FLOW_NODE_SKILL_SALES_PIVOT_ANALYSIS_PDF",
+      "type":"event",
+      "title":"运行",
+      "reference":"FLOW_CODE_SKILL_SALES_PIVOT_ANALYSIS_PDF",
+      "params":[
+        { "title":"输入", "name":"input", "type":"String", "notnull":false }
+      ],
+      "results":[
+        { "title":"结果", "name":"result", "type":"String", "notnull":true }
+      ]
+    }
+  ],
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_SKILL_SALES_PIVOT_ANALYSIS_PDF", "condition":"true" },
+    { "source":"FLOW_NODE_SKILL_SALES_PIVOT_ANALYSIS_PDF", "target":"end", "condition":"true" }
+  ]
+}

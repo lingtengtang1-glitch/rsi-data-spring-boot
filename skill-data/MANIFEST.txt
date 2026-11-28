@@ -1,0 +1,25 @@
+SkillsBench 10-task copy
+Source dataset: D:\Projects\research\data\skillsbench
+Source experiment: D:\Projects\research\logs\exp\skillsbench\openhands\deepseek-deepseek-flash\skillsbench-openhands-deepseek-r2
+Tasks:
+  - offer-letter-generator
+  - paper-anonymizer
+  - edit-pdf
+  - court-form-filling
+  - exceltable-in-ppt
+  - pptx-reference-formatting
+  - sales-pivot-analysis
+  - pdf-excel-diff
+  - organize-messy-files
+  - powerlifting-coef-calc
+
+Structure:
+  dataset\tasks\<id>.md
+  dataset\environment\<id>\
+  dataset\verifier\<id>\
+  dataset\oracle\<id>\
+  dataset\skills\<id>\
+  experiment\manifest.json
+  experiment\results.jsonl
+  experiment\summary.json
+  experiment\trials\<id>__with-skill__001..003\

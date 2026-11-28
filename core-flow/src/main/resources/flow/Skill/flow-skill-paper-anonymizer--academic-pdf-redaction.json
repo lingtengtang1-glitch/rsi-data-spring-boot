@@ -1,0 +1,31 @@
+{
+  "id":"@com.horsecoder.common.whuTalent.skillTesting.core/FLOW_SKILL_PAPER_ANONYMIZER_ACADEMIC_PDF_REDACTION",
+  "name":"FLOW_SKILL_PAPER_ANONYMIZER_ACADEMIC_PDF_REDACTION",
+  "type":"flow",
+  "title":"paper-anonymizer/academic-pdf-redaction",
+  "description": "Redact text from PDF documents for blind review anonymization",
+  "params":[
+    { "title":"输入", "name":"input", "type":"String", "notnull":false }
+  ],
+  "results":[
+    { "title":"结果", "name":"result", "type":"String", "notnull":true }
+  ],
+  "nodes":[
+    {
+      "id":"FLOW_NODE_SKILL_PAPER_ANONYMIZER_ACADEMIC_PDF_REDACTION",
+      "type":"event",
+      "title":"运行",
+      "reference":"FLOW_CODE_SKILL_PAPER_ANONYMIZER_ACADEMIC_PDF_REDACTION",
+      "params":[
+        { "title":"输入", "name":"input", "type":"String", "notnull":false }
+      ],
+      "results":[
+        { "title":"结果", "name":"result", "type":"String", "notnull":true }
+      ]
+    }
+  ],
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_SKILL_PAPER_ANONYMIZER_ACADEMIC_PDF_REDACTION", "condition":"true" },
+    { "source":"FLOW_NODE_SKILL_PAPER_ANONYMIZER_ACADEMIC_PDF_REDACTION", "target":"end", "condition":"true" }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id":"@com.horsecoder.common.whuTalent.skillTesting.core/FLOW_SKILL_POWERLIFTING_COEF_CALC_SENIOR_DATA_SCIENTIST",
+  "name":"FLOW_SKILL_POWERLIFTING_COEF_CALC_SENIOR_DATA_SCIENTIST",
+  "type":"flow",
+  "title":"powerlifting-coef-calc/senior-data-scientist",
+  "description": "World-class data science skill for statistical modeling, experimentation, causal inference, and advanced analytics. Expertise in Python (NumPy, Pandas, Scikit-l...",
+  "params":[
+    { "title":"输入", "name":"input", "type":"String", "notnull":false },
+    { "title":"输出", "name":"output", "type":"String", "notnull":false }
+  ],
+  "results":[
+    { "title":"结果", "name":"result", "type":"String", "notnull":true }
+  ],
+  "nodes":[
+    {
+      "id":"FLOW_NODE_SKILL_POWERLIFTING_COEF_CALC_SENIOR_DATA_SCIENTIST",
+      "type":"event",
+      "title":"运行",
+      "reference":"FLOW_CODE_SKILL_POWERLIFTING_COEF_CALC_SENIOR_DATA_SCIENTIST",
+      "params":[
+        { "title":"输入", "name":"input", "type":"String", "notnull":false },
+        { "title":"输出", "name":"output", "type":"String", "notnull":false }
+      ],
+      "results":[
+        { "title":"结果", "name":"result", "type":"String", "notnull":true }
+      ]
+    }
+  ],
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_SKILL_POWERLIFTING_COEF_CALC_SENIOR_DATA_SCIENTIST", "condition":"true" },
+    { "source":"FLOW_NODE_SKILL_POWERLIFTING_COEF_CALC_SENIOR_DATA_SCIENTIST", "target":"end", "condition":"true" }
+  ]
+}

@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="AppTestStarter" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="com.horsecoder.common.whuTalent.core.test.starter.AppTestStarter" />
+    <module name="core-test" />
+    <option name="WORKING_DIRECTORY" value="$MODULE_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

@@ -1,0 +1,31 @@
+{
+  "id":"@com.horsecoder.common.whuTalent.skillTesting.core/FLOW_SKILL_PDF_EXCEL_DIFF_PDF",
+  "name":"FLOW_SKILL_PDF_EXCEL_DIFF_PDF",
+  "type":"flow",
+  "title":"pdf-excel-diff/pdf",
+  "description": "Comprehensive PDF manipulation toolkit for extracting text and tables, creating new PDFs, merging/splitting documents, and handling forms. When Claude needs to ...",
+  "params":[
+    { "title":"输入", "name":"input", "type":"String", "notnull":false }
+  ],
+  "results":[
+    { "title":"结果", "name":"result", "type":"String", "notnull":true }
+  ],
+  "nodes":[
+    {
+      "id":"FLOW_NODE_SKILL_PDF_EXCEL_DIFF_PDF",
+      "type":"event",
+      "title":"运行",
+      "reference":"FLOW_CODE_SKILL_PDF_EXCEL_DIFF_PDF",
+      "params":[
+        { "title":"输入", "name":"input", "type":"String", "notnull":false }
+      ],
+      "results":[
+        { "title":"结果", "name":"result", "type":"String", "notnull":true }
+      ]
+    }
+  ],
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_SKILL_PDF_EXCEL_DIFF_PDF", "condition":"true" },
+    { "source":"FLOW_NODE_SKILL_PDF_EXCEL_DIFF_PDF", "target":"end", "condition":"true" }
+  ]
+}
