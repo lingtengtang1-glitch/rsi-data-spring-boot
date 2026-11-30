@@ -6,6 +6,11 @@ import com.horsecoder.common.whuTalent.core.flow.codegen.CompileResult;
 import com.horsecoder.common.whuTalent.core.flow.codegen.DynamicTaskLoader;
 import com.horsecoder.common.whuTalent.core.flow.codegen.JavaTaskCompiler;
 import com.horsecoder.common.whuTalent.core.flow.codegen.selftest.SelfCheckSources;
+import com.horsecoder.common.whuTalent.core.flow.codegen.catalog.SkillMethodCatalog;
+import com.horsecoder.common.whuTalent.core.flow.Skill.code.FlowCodeSkillPdfExcelDiffPdf;
+import com.horsecoder.common.whuTalent.core.flow.Skill.code.tools.ToolClassifyDocs;
+import com.horsecoder.common.whuTalent.core.flow.Skill.code.tools.ToolPptxEmbed;
+import com.horsecoder.common.whuTalent.core.flow.Skill.code.tools.ToolTableDiff;
 import com.horsecoder.common.whuTalent.core.flow.report.ChainReport;
 import com.horsecoder.common.whuTalent.core.flow.task.TaskOrchestration;
 import com.horsecoder.common.whuTalent.core.flow.task.TaskRegistry;
@@ -67,6 +72,9 @@ public class SelfCheckController {
         }
         if (stage >= 2) {
             checks.addAll(stage2());
+        }
+        if (stage >= 4) {
+            checks.addAll(stage4());
         }
         // stage 3~7 在各自阶段实现后追加
 
@@ -191,6 +199,128 @@ public class SelfCheckController {
                 && broken.getDiagnostics().contains("第 3 行");
         add(list, "非法源码报错并定位行号", located,
                 "ok=" + broken.isOk() + "，诊断=" + safe(broken.getDiagnostics()));
+
+        return list;
+    }
+
+    // ==================== 阶段 4：工具包装与方法清单 ====================
+
+    private List<Map<String, Object>> stage4() {
+        List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
+        File work = new File(new File(SkillPaths.root(), "generated"), "selfcheck-stage4");
+        work.mkdirs();
+
+        // 4.1 清单条目完整
+        List<Map<String, Object>> catalog = SkillMethodCatalog.all();
+        boolean complete = catalog.size() >= 13;
+        for (Map<String, Object> e : catalog) {
+            if (e.get("id") == null || e.get("className") == null
+                    || e.get("method") == null || e.get("params") == null) {
+                complete = false;
+                break;
+            }
+        }
+        add(list, "方法清单完整", complete, "条目数=" + catalog.size());
+
+        // 4.2 清单里的类与方法真实存在（反射校验，防止清单写错）
+        List<String> missing = new ArrayList<String>();
+        for (Map<String, Object> e : catalog) {
+            String method = String.valueOf(e.get("method"));
+            int argc = ((List<?>) e.get("params")).size();
+            List<String> classes = new ArrayList<String>();
+            classes.add(String.valueOf(e.get("className")));
+            Object variants = e.get("variants");
+            if (variants instanceof List) {
+                for (Object v : (List<?>) variants) {
+                    classes.add(String.valueOf(v));
+                }
+            }
+            for (String cn : classes) {
+                try {
+                    Class<?> c = Class.forName(cn);
+                    boolean found = false;
+                    for (java.lang.reflect.Method m : c.getMethods()) {
+                        if (m.getName().equals(method) && m.getParameterCount() == argc) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) {
+                        missing.add(cn + "." + method + "(" + argc + " 个参数)");
+                    }
+                } catch (ClassNotFoundException ex) {
+                    missing.add(cn + "（类不存在）");
+                }
+            }
+        }
+        add(list, "清单里的类与方法真实存在", missing.isEmpty(),
+                missing.isEmpty() ? "全部可解析" : "缺失: " + missing);
+
+        // 4.3 ToolTableDiff 可执行
+        String tableSummary = null;
+        String tableError = null;
+        try {
+            String pdf = new File(SkillPaths.root(), "samples/pdf-excel-diff/old_records.pdf").getAbsolutePath();
+            String xlsx = new File(SkillPaths.root(), "samples/pdf-excel-diff/current.xlsx").getAbsolutePath();
+            String tables = new File(work, "tables.json").getAbsolutePath();
+            String diff = new File(work, "diff.json").getAbsolutePath();
+            FlowCodeSkillPdfExcelDiffPdf.extractTables(pdf, tables);
+            tableSummary = ToolTableDiff.compare(tables, xlsx, diff);
+        } catch (Exception e) {
+            tableError = e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+        add(list, "ToolTableDiff 可执行",
+                tableSummary != null && tableSummary.contains("删除"),
+                tableError == null ? ("summary=" + tableSummary) : ("error=" + tableError));
+
+        // 4.4 ToolPptxEmbed 提取 + 回写
+        String embedInfo = null;
+        String embedError = null;
+        try {
+            String pptx = new File(SkillPaths.root(),
+                    "dataset/environment/exceltable-in-ppt/input.pptx").getAbsolutePath();
+            String embedDir = new File(work, "embedded").getAbsolutePath();
+            String outPptx = new File(work, "input-updated.pptx").getAbsolutePath();
+            String xlsx = ToolPptxEmbed.extract(pptx, embedDir);
+            String written = ToolPptxEmbed.replace(pptx, xlsx, outPptx);
+            embedInfo = "提取=" + new File(xlsx).getName() + "，回写=" + new File(written).getName()
+                    + "，大小=" + (new File(written).length() / 1024) + "KB";
+            if (!new File(written).isFile()) {
+                embedError = "回写文件不存在";
+            }
+        } catch (Exception e) {
+            embedError = e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+        add(list, "ToolPptxEmbed 可执行", embedError == null, embedError == null ? embedInfo : ("error=" + embedError));
+
+        // 4.5 ToolClassifyDocs 可执行
+        String classifyInfo = null;
+        String classifyError = null;
+        try {
+            String src = new File(SkillPaths.root(), "samples/organize-messy-files").getAbsolutePath();
+            String out = new File(work, "classified").getAbsolutePath();
+            ToolClassifyDocs.organize(src, out);
+            File[] dirs = new File(out).listFiles();
+            int topicDirs = 0;
+            int files = 0;
+            if (dirs != null) {
+                for (File d : dirs) {
+                    if (d.isDirectory()) {
+                        topicDirs++;
+                        File[] fs = d.listFiles();
+                        files += fs == null ? 0 : fs.length;
+                    }
+                }
+            }
+            classifyInfo = "主题目录=" + topicDirs + "，归档文件=" + files;
+            if (topicDirs < 5) {
+                classifyError = "主题目录少于 5 个";
+            }
+        } catch (Exception e) {
+            classifyError = e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+        add(list, "ToolClassifyDocs 可执行", classifyError == null,
+                classifyError == null ? classifyInfo : ("error=" + classifyError));
 
         return list;
     }
