@@ -1,0 +1,16 @@
+{
+  "id": "anti-config-error",
+  "finding_category": "CONFIG_ERROR",
+  "title": "运行环境没配好",
+  "keywords": ["skill-data", "脚本不存在", "环境", "python", "libreoffice", "配置"],
+  "symptom": "找不到 skill-data 目录 / 技能脚本不存在 / 无法启动 Python",
+  "causes": [
+    { "pattern": "没有指定 Python 解释器", "fix": "启动参数加 -Dskill.python=<venv>\\Scripts\\python.exe" },
+    { "pattern": "数据目录不在预期位置", "fix": "确认 skill-data 在工程根目录，或用 -Dskill.dataset= 指定" },
+    { "pattern": "缺少 LibreOffice", "fix": "xlsx.recalc 需要 soffice，装好后重启后端" }
+  ],
+  "example": {
+    "bad": "直接运行后端，没有 -Dskill.python",
+    "good": "启动时带上 -Dskill.python=...\\skill-data\\.venv\\Scripts\\python.exe"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "anti-input-missing",
+  "finding_category": "INPUT_MISSING",
+  "title": "输入文件不存在",
+  "keywords": ["找不到", "不存在", "No such file", "FileNotFound", "路径", "文件"],
+  "symptom": "FileNotFoundError / No such file or directory / 技能需要的前置文件不存在",
+  "causes": [
+    { "pattern": "用了相对路径", "fix": "改用 new File(SkillPaths.root(), \"xxx\").getAbsolutePath()" },
+    { "pattern": "顺序颠倒（先用后产）", "fix": "把产出该文件的节点移到使用它的节点之前" },
+    { "pattern": "漏了产出步骤", "fix": "补一个导出/生成该文件的节点" },
+    { "pattern": "工作目录不对", "fix": "产物统一写到 reports/<任务名>/，用绝对路径传递" }
+  ],
+  "example": {
+    "bad": "先 fillForm(fields.json) 再 extractFields(fields.json)",
+    "good": "先 extractFields(fields.json) 再 fillForm(fields.json)"
+  }
+}

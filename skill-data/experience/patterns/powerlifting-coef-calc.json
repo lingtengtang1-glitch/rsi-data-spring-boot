@@ -1,0 +1,16 @@
+{
+  "id": "exp-powerlifting-coef-calc",
+  "title": "计算 DOTS 系数并重算成绩表",
+  "keywords": ["dots", "举重", "系数", "得分", "体重", "成绩", "powerlifting", "总成绩"],
+  "skills": ["powerlifting.dots", "xlsx.recalc"],
+  "steps": [
+    { "op": "powerlifting.dots", "why": "按性别/体重/总成绩算 DOTS（纯 Java 公式）" },
+    { "op": "xlsx.recalc", "why": "如果成绩在 Excel 里，需要重算公式" }
+  ],
+  "graph_shape": "两个独立步骤（可并行）",
+  "pitfalls": [
+    "DOTS 公式对体重有区间限制：男 40~210kg、女 40~150kg，超出按边界算",
+    "公式返回两位小数字符串，不要当数字再格式化",
+    "这一步不需要 Python 脚本"
+  ]
+}

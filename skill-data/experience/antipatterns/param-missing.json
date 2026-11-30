@@ -1,0 +1,16 @@
+{
+  "id": "anti-param-missing",
+  "finding_category": "PARAM_MISSING",
+  "title": "参数没有绑定",
+  "keywords": ["参数", "缺少参数", "需要入参", "NullPointer", "空值", "未绑定"],
+  "symptom": "NullPointerException / IllegalArgumentException: 缺少参数 / 技能入参没有绑定",
+  "causes": [
+    { "pattern": "必填参数没传", "fix": "对照方法签名补齐所有必填参数" },
+    { "pattern": "传了 null 或空串", "fix": "先判断上游输出是否为空，为空时不要继续调用" },
+    { "pattern": "参数名写错", "fix": "参数按位置传递，名字不影响，但类型必须匹配" }
+  ],
+  "example": {
+    "bad": "recalc(xlsxPath, null)",
+    "good": "recalc(xlsxPath, workDir.getAbsolutePath())"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "exp-pptx-reference-formatting",
+  "title": "修改 PPT 内容并回读校验",
+  "keywords": ["ppt", "pptx", "标题", "字体", "格式", "排版", "修改", "替换"],
+  "skills": ["pptx.inventory", "pptx.replace"],
+  "steps": [
+    { "op": "pptx.inventory", "why": "盘点所有形状与文字，定位要改的 shape" },
+    { "op": "pptx.replace", "why": "按改过的清单 JSON 生成新 PPT" },
+    { "op": "pptx.inventory", "why": "回读校验修改是否生效" }
+  ],
+  "graph_shape": "直线 + 回读校验",
+  "pitfalls": [
+    "replace 会清空未在清单中指定 paragraphs 的形状文字，改之前务必先 inventory",
+    "inventory 的 JSON 里 paragraphs 是数组，改文字要改 text 字段",
+    "生成的新 PPT 建议回读一次，确认结构没被破坏"
+  ]
+}

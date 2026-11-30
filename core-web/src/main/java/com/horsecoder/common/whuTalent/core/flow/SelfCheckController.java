@@ -7,6 +7,10 @@ import com.horsecoder.common.whuTalent.core.flow.codegen.DynamicTaskLoader;
 import com.horsecoder.common.whuTalent.core.flow.codegen.JavaTaskCompiler;
 import com.horsecoder.common.whuTalent.core.flow.codegen.selftest.SelfCheckSources;
 import com.horsecoder.common.whuTalent.core.flow.codegen.catalog.SkillMethodCatalog;
+import com.horsecoder.common.whuTalent.core.flow.experience.AntiPatternCard;
+import com.horsecoder.common.whuTalent.core.flow.experience.ExperienceCard;
+import com.horsecoder.common.whuTalent.core.flow.experience.ExperienceRetriever;
+import com.horsecoder.common.whuTalent.core.flow.experience.ExperienceStore;
 import com.horsecoder.common.whuTalent.core.flow.Skill.code.FlowCodeSkillPdfExcelDiffPdf;
 import com.horsecoder.common.whuTalent.core.flow.Skill.code.tools.ToolClassifyDocs;
 import com.horsecoder.common.whuTalent.core.flow.Skill.code.tools.ToolPptxEmbed;
@@ -59,6 +63,12 @@ public class SelfCheckController {
     @Autowired
     private TaskRegistry taskRegistry;
 
+    @Autowired
+    private ExperienceStore experienceStore;
+
+    @Autowired
+    private ExperienceRetriever experienceRetriever;
+
     private final JavaTaskCompiler compiler = new JavaTaskCompiler();
     private final DynamicTaskLoader loader = new DynamicTaskLoader();
 
@@ -75,6 +85,9 @@ public class SelfCheckController {
         }
         if (stage >= 4) {
             checks.addAll(stage4());
+        }
+        if (stage >= 5) {
+            checks.addAll(stage5());
         }
         // stage 3~7 在各自阶段实现后追加
 
@@ -321,6 +334,79 @@ public class SelfCheckController {
         }
         add(list, "ToolClassifyDocs 可执行", classifyError == null,
                 classifyError == null ? classifyInfo : ("error=" + classifyError));
+
+        return list;
+    }
+
+    // ==================== 阶段 5：经验库 ====================
+
+    private List<Map<String, Object>> stage5() {
+        List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
+        List<ExperienceCard> patterns = experienceStore.getPatterns();
+        List<AntiPatternCard> antis = experienceStore.getAntiPatterns();
+
+        // 5.1 数量
+        add(list, "经验库数量达标",
+                patterns.size() >= 6 && antis.size() >= 4,
+                "正例=" + patterns.size() + "，反例=" + antis.size()
+                        + (experienceStore.getLastError().isEmpty() ? "" : "，加载错误=" + experienceStore.getLastError()));
+
+        // 5.2 字段完整
+        List<String> incomplete = new ArrayList<String>();
+        for (ExperienceCard c : patterns) {
+            if (c.getId() == null || c.getTitle() == null || c.getSteps().isEmpty()
+                    || c.getKeywords().isEmpty()) {
+                incomplete.add("正例:" + c.getId());
+            }
+        }
+        for (AntiPatternCard c : antis) {
+            if (c.getId() == null || c.getFindingCategory() == null || c.getCauses().isEmpty()) {
+                incomplete.add("反例:" + c.getId());
+            }
+        }
+        add(list, "卡片字段完整", incomplete.isEmpty(),
+                incomplete.isEmpty() ? "全部完整" : "不完整: " + incomplete);
+
+        // 5.3 正例步骤引用的方法都在方法清单里
+        java.util.Set<String> known = new java.util.HashSet<String>();
+        for (Map<String, Object> e : SkillMethodCatalog.all()) {
+            known.add(String.valueOf(e.get("id")));
+        }
+        List<String> unknownOps = new ArrayList<String>();
+        for (ExperienceCard c : patterns) {
+            for (ExperienceCard.Step s : c.getSteps()) {
+                String op = s.getOp();
+                if (op != null && op.contains(".") && !known.contains(op)) {
+                    unknownOps.add(c.getId() + " -> " + op);
+                }
+            }
+        }
+        add(list, "正例步骤都在方法清单中", unknownOps.isEmpty(),
+                unknownOps.isEmpty() ? "全部可解析" : "未知方法: " + unknownOps);
+
+        // 5.4 检索排序：PDF+Excel 比对需求应命中 exp-pdf-excel-diff
+        String req = "帮我把旧的员工名单 PDF 和现在 Excel 对比，找出谁被删了、谁的工资改了";
+        List<ExperienceCard> hit = experienceRetriever.topPatterns(req, 1);
+        String topId = hit.isEmpty() ? null : hit.get(0).getId();
+        add(list, "正例检索命中正确", "exp-pdf-excel-diff".equals(topId),
+                "top1=" + topId + "，命中数=" + experienceRetriever.topPatterns(req, 3).size());
+
+        // 5.5 反例检索：错误描述应命中反例
+        String errReq = "报告说输入文件不存在";
+        List<AntiPatternCard> antiHit = experienceRetriever.topAntiPatterns(errReq, 1);
+        String antiId = antiHit.isEmpty() ? null : antiHit.get(0).getId();
+        add(list, "反例检索命中正确", "anti-input-missing".equals(antiId),
+                "top1=" + antiId);
+
+        // 5.6 热加载后数量不变
+        int p0 = patterns.size();
+        int a0 = antis.size();
+        experienceStore.reload();
+        boolean stable = experienceStore.getPatterns().size() == p0
+                && experienceStore.getAntiPatterns().size() == a0;
+        add(list, "热加载可用且稳定", stable,
+                "重载前 " + p0 + "/" + a0 + "，重载后 "
+                        + experienceStore.getPatterns().size() + "/" + experienceStore.getAntiPatterns().size());
 
         return list;
     }
