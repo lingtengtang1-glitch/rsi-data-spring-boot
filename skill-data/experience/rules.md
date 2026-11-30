@@ -20,6 +20,6 @@
 - 与前后步骤无依赖的独立步骤，调用前先 `rec.newBranch()`
 
 ## 环境
-- `xlsx.recalc` 需要 LibreOffice，耗时 5~9 秒
+- `xlsx.recalc` 需要 LibreOffice，实测 9~10 秒（首次更慢），调用超时至少给 30 秒
 - PDF 相关脚本依赖 pypdf / cryptography（版本已在 venv 里锁定，不要升级）
 - 失败时先看报告；报告里的 `fix` 字段就是修改方向
