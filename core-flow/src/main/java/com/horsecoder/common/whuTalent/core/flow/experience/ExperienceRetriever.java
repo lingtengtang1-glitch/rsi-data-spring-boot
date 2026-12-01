@@ -56,6 +56,36 @@ public class ExperienceRetriever {
         return top(scored, k);
     }
 
+    /** 最相关的反例；不足 k 张时用最常见的反例补足（INPUT_MISSING / PARAM_MISSING 等） */
+    public List<AntiPatternCard> topAntiPatternsWithFallback(String requirement, int k) {
+        List<AntiPatternCard> matched = topAntiPatterns(requirement, k);
+        if (matched.size() >= k) {
+            return matched;
+        }
+        List<AntiPatternCard> result = new ArrayList<AntiPatternCard>(matched);
+        String[] fallbackIds = {"anti-input-missing", "anti-param-missing", "anti-config-error"};
+        for (String id : fallbackIds) {
+            if (result.size() >= k) {
+                break;
+            }
+            for (AntiPatternCard c : store.getAntiPatterns()) {
+                if (id.equals(c.getId()) && !contains(result, c)) {
+                    result.add(c);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static boolean contains(List<AntiPatternCard> list, AntiPatternCard c) {
+        for (AntiPatternCard x : list) {
+            if (x.getId() != null && x.getId().equals(c.getId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** 正例得分 */
     public int scorePattern(ExperienceCard c, String lowerReq) {
         int score = 0;

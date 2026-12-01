@@ -11,6 +11,10 @@ import com.horsecoder.common.whuTalent.core.flow.experience.AntiPatternCard;
 import com.horsecoder.common.whuTalent.core.flow.experience.ExperienceCard;
 import com.horsecoder.common.whuTalent.core.flow.experience.ExperienceRetriever;
 import com.horsecoder.common.whuTalent.core.flow.experience.ExperienceStore;
+import com.horsecoder.common.whuTalent.core.flow.llm.LlmClient;
+import com.horsecoder.common.whuTalent.core.flow.llm.LlmException;
+import com.horsecoder.common.whuTalent.core.flow.llm.LlmProperties;
+import com.horsecoder.common.whuTalent.core.flow.llm.PromptBuilder;
 import com.horsecoder.common.whuTalent.core.flow.Skill.code.FlowCodeSkillPdfExcelDiffPdf;
 import com.horsecoder.common.whuTalent.core.flow.Skill.code.tools.ToolClassifyDocs;
 import com.horsecoder.common.whuTalent.core.flow.Skill.code.tools.ToolPptxEmbed;
@@ -69,6 +73,15 @@ public class SelfCheckController {
     @Autowired
     private ExperienceRetriever experienceRetriever;
 
+    @Autowired
+    private LlmProperties llmProperties;
+
+    @Autowired
+    private LlmClient llmClient;
+
+    @Autowired
+    private PromptBuilder promptBuilder;
+
     private final JavaTaskCompiler compiler = new JavaTaskCompiler();
     private final DynamicTaskLoader loader = new DynamicTaskLoader();
 
@@ -88,6 +101,9 @@ public class SelfCheckController {
         }
         if (stage >= 5) {
             checks.addAll(stage5());
+        }
+        if (stage >= 6) {
+            checks.addAll(stage6());
         }
         // stage 3~7 在各自阶段实现后追加
 
@@ -407,6 +423,66 @@ public class SelfCheckController {
         add(list, "热加载可用且稳定", stable,
                 "重载前 " + p0 + "/" + a0 + "，重载后 "
                         + experienceStore.getPatterns().size() + "/" + experienceStore.getAntiPatterns().size());
+
+        return list;
+    }
+
+    // ==================== 阶段 6：LLM 接入 ====================
+
+    private List<Map<String, Object>> stage6() {
+        List<Map<String, Object>> list = new ArrayList<Map<String, Object>>();
+
+        // 6.1 配置已加载
+        add(list, "大模型配置已加载", llmProperties.isConfigured(),
+                "base-url=" + safe(llmProperties.getBaseUrl())
+                        + "，model=" + safe(llmProperties.getModel())
+                        + "，密钥=" + (llmProperties.hasApiKey() ? "已配置" : "未配置（无法真实调用）"));
+
+        // 6.2 提示词段落完整
+        PromptBuilder.Prompt prompt = promptBuilder.build(
+                "帮我把旧的员工名单 PDF 和现在 Excel 对比，找出谁被删了、谁的工资改了",
+                "AutoTaskPreview", "auto-preview");
+        String text = prompt.getSystem() + "\n" + prompt.getUser();
+        List<String> missing = new ArrayList<String>();
+        String[] sections = {"通用规则", "可调用方法清单", "输出要求", "Java 模板骨架",
+                "可用输入文件", "参考经验", "需要避免的错误", "用户需求"};
+        for (String s : sections) {
+            if (!text.contains(s)) {
+                missing.add(s);
+            }
+        }
+        add(list, "提示词段落完整", missing.isEmpty(),
+                missing.isEmpty() ? "8 个段落齐全，总长=" + prompt.length()
+                        : "缺少段落: " + missing);
+
+        // 6.3 经验已注入
+        boolean injected = prompt.getPatternCount() >= 1 && prompt.getAntiPatternCount() >= 2;
+        add(list, "经验已注入提示词", injected,
+                "正例=" + prompt.getPatternCount() + " 张，反例=" + prompt.getAntiPatternCount() + " 张");
+
+        // 6.4 类名与任务名出现在提示词中
+        add(list, "类名与任务名已注入",
+                text.contains("AutoTaskPreview") && text.contains("auto-preview"),
+                "类名出现=" + text.contains("AutoTaskPreview") + "，任务名出现=" + text.contains("auto-preview"));
+
+        // 6.5 提示词长度可控
+        add(list, "提示词长度可控", prompt.length() <= 20000,
+                prompt.length() + " 字符（上限 20000）");
+
+        // 6.6 未配置密钥时给出明确错误，而不是空指针
+        if (!llmProperties.hasApiKey()) {
+            try {
+                llmClient.chat("system", "user");
+                add(list, "缺密钥时报错明确", false, "未配置密钥却调用成功了（不应该）");
+            } catch (LlmException e) {
+                add(list, "缺密钥时报错明确", e.getMessage() != null && e.getMessage().contains("LLM_API_KEY"),
+                        e.getMessage());
+            } catch (Exception e) {
+                add(list, "缺密钥时报错明确", false, "抛出了非预期异常: " + e.getClass().getSimpleName());
+            }
+        } else {
+            add(list, "缺密钥时报错明确", true, "密钥已配置，跳过该检查");
+        }
 
         return list;
     }

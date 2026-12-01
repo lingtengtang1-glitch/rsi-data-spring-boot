@@ -48,3 +48,14 @@ eureka:
     lease-expiration-duration-in-seconds: 12
     status-page-url-path: /info
     health-check-url-path: /health
+# ===== 大模型配置（供自动编排使用） =====
+# 密钥不写进文件：请在环境变量里设置 LLM_API_KEY
+llm:
+  base-url: ${LLM_BASE_URL:https://api.deepseek.com}
+  api-key: ${LLM_API_KEY:}
+  model: ${LLM_MODEL:deepseek-chat}
+  temperature: 0
+  max-tokens: 4096
+  connect-timeout-ms: 10000
+  read-timeout-ms: 60000
+  max-retries: 2

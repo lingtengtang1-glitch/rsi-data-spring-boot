@@ -2,6 +2,7 @@ package com.horsecoder.common.whuTalent.core.flow;
 
 import com.horsecoder.common.status.Status;
 import com.horsecoder.common.whuTalent.core.flow.codegen.catalog.SkillMethodCatalog;
+import com.horsecoder.common.whuTalent.core.flow.llm.PromptBuilder;
 import com.horsecoder.common.whuTalent.core.flow.task.TaskOrchestration;
 import com.horsecoder.common.whuTalent.core.flow.task.TaskRegistry;
 import io.swagger.annotations.Api;
@@ -9,6 +10,7 @@ import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,6 +29,30 @@ public class CodeGenController {
 
     @Autowired
     private TaskRegistry taskRegistry;
+
+    @Autowired
+    private PromptBuilder promptBuilder;
+
+    @ApiOperation(value = "预览提示词", notes = "给定需求，返回将要发给大模型的完整提示词（不调用模型）")
+    @RequestMapping(value = "prompt", method = RequestMethod.GET)
+    @ResponseBody
+    public Map<String, Object> prompt(@RequestParam("q") String requirement,
+                                      @RequestParam(value = "className", defaultValue = "AutoTaskPreview") String className,
+                                      @RequestParam(value = "taskName", defaultValue = "auto-preview") String taskName) {
+        PromptBuilder.Prompt p = promptBuilder.build(requirement, className, taskName);
+        Map<String, Object> data = new LinkedHashMap<String, Object>();
+        data.put("requirement", requirement);
+        data.put("className", className);
+        data.put("taskName", taskName);
+        data.put("systemLength", p.getSystem().length());
+        data.put("userLength", p.getUser().length());
+        data.put("totalLength", p.length());
+        data.put("patternCount", p.getPatternCount());
+        data.put("antiPatternCount", p.getAntiPatternCount());
+        data.put("system", p.getSystem());
+        data.put("user", p.getUser());
+        return Status.successBuilder().addDataValue(data).map();
+    }
 
     @ApiOperation(value = "可调用方法清单", notes = "大模型据此选择技能并生成编排代码")
     @RequestMapping(value = "catalog", method = RequestMethod.GET)
