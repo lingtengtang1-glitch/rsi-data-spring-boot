@@ -66,7 +66,9 @@ public class JavaTaskCompiler {
             List<String> options = Arrays.asList(
                     "-classpath", System.getProperty("java.class.path"),
                     "-d", classDir.getAbsolutePath(),
-                    "-encoding", "UTF-8"
+                    "-encoding", "UTF-8",
+                    // 关闭注解处理：classpath 里的 lombok 处理器在运行期加载会报错
+                    "-proc:none"
             );
             Boolean ok = compiler.getTask(null, fileManager, diagnostics, options, null, units).call();
             result.setOk(Boolean.TRUE.equals(ok));

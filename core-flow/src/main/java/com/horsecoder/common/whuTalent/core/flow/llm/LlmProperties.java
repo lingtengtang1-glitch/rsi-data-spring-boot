@@ -21,6 +21,8 @@ public class LlmProperties {
 
     /** OpenAI 兼容接口根地址，如 https://api.deepseek.com */
     private String baseUrl = "";
+    /** 协议：anthropic（/v1/messages）或 openai（/chat/completions） */
+    private String protocol = "anthropic";
     /** 密钥，建议由环境变量 LLM_API_KEY 提供 */
     private String apiKey = "";
     /** 模型名，如 deepseek-chat */
@@ -51,6 +53,14 @@ public class LlmProperties {
 
     public void setBaseUrl(String baseUrl) {
         this.baseUrl = baseUrl;
+    }
+
+    public String getProtocol() {
+        return protocol;
+    }
+
+    public void setProtocol(String protocol) {
+        this.protocol = protocol;
     }
 
     public String getApiKey() {
