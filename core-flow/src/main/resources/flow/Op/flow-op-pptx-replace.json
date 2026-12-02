@@ -1,0 +1,23 @@
+{
+  "id": "@com.horsecoder.common.whuTalent.skillTesting.core/FLOW_OP_PPTX_REPLACE",
+  "name": "FLOW_OP_PPTX_REPLACE",
+  "type": "flow",
+  "title": "pptx.replace",
+  "description": "按清单 JSON 替换 PPT 内容",
+  "params": [{"title":"pptxPath","name":"pptxPath","type":"String","notnull":true},{"title":"replacementsJsonPath","name":"replacementsJsonPath","type":"String","notnull":true},{"title":"outPptxPath","name":"outPptxPath","type":"String","notnull":true}],
+  "results": [{"title":"outPptxPath","name":"outPptxPath","type":"String","notnull":true}],
+  "nodes": [
+    {
+      "id": "N1",
+      "type": "event",
+      "title": "执行",
+      "reference": "FLOW_CODE_OP_PPTX_REPLACE",
+      "params": [{"title":"pptxPath","name":"pptxPath","type":"String","notnull":true},{"title":"replacementsJsonPath","name":"replacementsJsonPath","type":"String","notnull":true},{"title":"outPptxPath","name":"outPptxPath","type":"String","notnull":true}],
+      "results": [{"title":"outPptxPath","name":"outPptxPath","type":"String","notnull":true}]
+    }
+  ],
+  "routes": [
+    { "source": "start", "target": "N1", "condition": "true" },
+    { "source": "N1", "target": "end", "condition": "true" }
+  ]
+}

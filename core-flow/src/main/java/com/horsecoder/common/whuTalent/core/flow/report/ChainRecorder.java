@@ -152,6 +152,33 @@ public class ChainRecorder {
         }
         order.add(node.getNodeId());
         lastNodeId = node.getNodeId();
+        logStep(node);
+    }
+
+    /** 每步执行时打一行日志，方便在控制台（IDEA）直接看到进度 */
+    private static void logStep(NodeRun node) {
+        if (!Boolean.parseBoolean(System.getProperty("skill.log.steps", "true"))) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("[step] ").append(node.getNodeId())
+                .append(" | ").append(node.getSkill())
+                .append(" | ").append(node.isSuccess() ? "OK" : "FAIL")
+                .append(" | ").append(node.getDurationMs()).append("ms");
+        if (node.isSuccess()) {
+            sb.append(" | out=").append(brief(node.getOutput()));
+        } else {
+            sb.append(" | ").append(node.getErrorType()).append(": ").append(brief(node.getErrorMessage()));
+        }
+        System.out.println(sb.toString());
+    }
+
+    private static String brief(String s) {
+        if (s == null) {
+            return "";
+        }
+        String t = s.replace("\n", " \\n ").trim();
+        return t.length() <= 120 ? t : t.substring(0, 120) + "...";
     }
 
     private static String stackOf(Throwable t) {
