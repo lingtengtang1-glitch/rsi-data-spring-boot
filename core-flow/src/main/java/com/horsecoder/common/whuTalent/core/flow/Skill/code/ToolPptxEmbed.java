@@ -1,4 +1,4 @@
-package com.horsecoder.common.whuTalent.core.flow.Skill.code.tools;
+package com.horsecoder.common.whuTalent.core.flow.Skill.code;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;

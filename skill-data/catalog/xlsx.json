@@ -1,0 +1,22 @@
+[
+  {
+    "id": "xlsx.recalc",
+    "kind": "skill",
+    "className": "com.horsecoder.common.whuTalent.core.flow.Skill.code.FlowCodeSkillExceltableInPptXlsx",
+    "method": "recalc",
+    "signature": "static String recalc(String xlsxPath, String outDir)",
+    "description": "用 LibreOffice 重算 Excel 公式并扫描错误，返回重算后文件路径（耗时 9~10 秒）",
+    "params": [
+      { "name": "xlsxPath", "type": "file", "required": true, "desc": "源 xlsx" },
+      { "name": "outDir", "type": "dir", "required": true, "desc": "重算结果输出目录" }
+    ],
+    "returns": [
+      { "name": "output", "type": "file", "desc": "重算后的 xlsx 路径" }
+    ],
+    "tasks": ["exceltable-in-ppt", "pdf-excel-diff", "powerlifting-coef-calc"],
+    "variants": [
+      "com.horsecoder.common.whuTalent.core.flow.Skill.code.FlowCodeSkillPdfExcelDiffXlsx",
+      "com.horsecoder.common.whuTalent.core.flow.Skill.code.FlowCodeSkillPowerliftingCoefCalcXlsx"
+    ]
+  }
+]

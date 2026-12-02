@@ -13,7 +13,6 @@ public class JavaTaskTemplate {
         return "import java.io.File;\n"
                 + "\n"
                 + "import com.horsecoder.common.whuTalent.core.flow.Skill.code.*;\n"
-                + "import com.horsecoder.common.whuTalent.core.flow.Skill.code.tools.*;\n"
                 + "import com.horsecoder.common.whuTalent.core.flow.bridge.SkillPaths;\n"
                 + "import com.horsecoder.common.whuTalent.core.flow.report.ChainRecorder;\n"
                 + "import com.horsecoder.common.whuTalent.core.flow.report.ChainReport;\n"
@@ -53,7 +52,6 @@ public class JavaTaskTemplate {
     public static final String ALLOWED_IMPORTS =
             "java.io.File、"
             + "com.horsecoder.common.whuTalent.core.flow.Skill.code.*、"
-            + "com.horsecoder.common.whuTalent.core.flow.Skill.code.tools.*、"
             + "com.horsecoder.common.whuTalent.core.flow.bridge.SkillPaths、"
             + "com.horsecoder.common.whuTalent.core.flow.report.ChainRecorder、"
             + "com.horsecoder.common.whuTalent.core.flow.report.ChainReport、"
