@@ -81,6 +81,17 @@ public class FlowDynamicController {
         return Status.successBuilder().addDataValue(data).map();
     }
 
+    @ApiOperation(value = "查看某个 flow 的 JSON")
+    @RequestMapping(value = "get", method = RequestMethod.GET)
+    @ResponseBody
+    public Map<String, Object> get(@RequestParam("flowId") String flowId) {
+        Map<String, Object> data = new LinkedHashMap<String, Object>();
+        FlowConfig config = FlowEngine.instance().getFlows().get(flowId);
+        data.put("ok", config != null);
+        data.put("json", config == null ? null : FlowConfigBuilder.toJSONString(config));
+        return Status.successBuilder().addDataValue(data).map();
+    }
+
     @ApiOperation(value = "运行一个 flow 并取结果", notes = "验证 register → run → retrieve")
     @RequestMapping(value = "run", method = RequestMethod.GET)
     @ResponseBody

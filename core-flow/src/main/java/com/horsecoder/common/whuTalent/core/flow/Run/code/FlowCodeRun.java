@@ -39,7 +39,7 @@ public class FlowCodeRun {
 
     private static final String PREFIX = "@com.horsecoder.common.whuTalent.skillTesting.core/";
     private static final String RETRIEVE_FLOW = PREFIX + "FLOW_RETRIEVE";
-    private static final String EXAMPLE_FLOW = PREFIX + "FLOW_OP_PDF_EXCEL_DIFF_CHAIN";
+    private static final String EXAMPLE_FLOW = PREFIX + "FLOW_OP_CHAIN_V2";
 
     @Flow("FLOW_CODE_RUN")
     public void flowCodeRun(String structure) {
@@ -145,20 +145,14 @@ public class FlowCodeRun {
             if (generated == null || generated.getNodes() == null || generated.getNodes().isEmpty()) {
                 return err("模型生成的 flow 不合法（没有节点）: " + brief(flowJson));
             }
-            java.util.Set<String> knownRefs = new java.util.HashSet<String>();
-            for (FlowConfig c : FlowEngine.instance().getFlows().values()) {
-                if (c.getNodes() != null) {
-                    for (cc.eamon.open.flow.config.flow.FlowNodeConfig n : c.getNodes()) {
-                        if (n.getReference() != null) {
-                            knownRefs.add(n.getReference());
-                        }
-                    }
-                }
-            }
+            java.util.Set<String> knownRefs = FlowEngine.instance().getFlows().keySet();
             List<String> badRefs = new java.util.ArrayList<String>();
             for (cc.eamon.open.flow.config.flow.FlowNodeConfig n : generated.getNodes()) {
-                if (n.getReference() == null || !knownRefs.contains(n.getReference())) {
-                    badRefs.add(String.valueOf(n.getReference()));
+                String ref = n.getReference();
+                if (ref == null || !knownRefs.contains(ref)) {
+                    badRefs.add(String.valueOf(ref));
+                } else if (!"flow".equals(n.getType())) {
+                    n.setType("flow");
                 }
             }
             if (!badRefs.isEmpty()) {
@@ -178,33 +172,18 @@ public class FlowCodeRun {
                 return err("流程注册后没有生成执行器（节点 reference 解析失败）: " + brief(flowJson));
             }
 
-            // 6. 运行
+            // 6. 返回（不在本次调用里嵌套运行：嵌套会覆盖外层 flow 的 scope，导致外层取不到结果）
             Map<String, Object> params = collectParams(input, generated, shortId);
             flowJson = JSON.toJSONString(generated);
-            Object flowResult = null;
-            String runError = null;
-            try {
-                FlowEngine engine = FlowEngine.instance();
-                for (Map.Entry<String, Object> e : params.entrySet()) {
-                    engine.register(e.getKey(), e.getValue());
-                }
-                String resultName = firstResultName(generated);
-                flowResult = engine.run(flowId).retrieve(resultName);
-            } catch (Exception e) {
-                runError = e.getClass().getSimpleName() + ": " + e.getMessage();
-            }
-
-            out.put("ok", runError == null);
+            out.put("ok", true);
             out.put("flowId", flowId);
             out.put("flowJson", flowJson);
             out.put("params", params);
-            out.put("result", flowResult);
-            out.put("error", runError);
+            out.put("resultName", firstResultName(generated));
             out.put("skillsCount", countLines(skills));
             out.put("promptLength", prompt.length());
             out.put("elapsedMs", System.currentTimeMillis() - start);
-            System.out.println("[FLOW_RUN] 生成流程执行" + (runError == null ? "成功" : "失败: " + runError)
-                    + "，结果=" + flowResult);
+            System.out.println("[FLOW_RUN] 生成完成，已注册 " + flowId + "，等待运行");
         } catch (Exception e) {
             e.printStackTrace();
             out.put("ok", false);
@@ -275,24 +254,47 @@ public class FlowCodeRun {
             + "JSON 结构必须与示例完全一致，字段包括：id,name,type,title,description,params,results,nodes,routes。\n"
             + "规则：\n"
             + "1) type 固定为 \"flow\"；\n"
-            + "2) 每个 node 的 reference 必须是技能清单里给出的 FLOW_CODE_ 开头的方法名；\n"
+            + "2) 每个 node 的 type 必须是 \"flow\"，reference 必须是技能清单第一列的流程 id（形如 @.../FLOW_OP_...）；\n"
             + "3) 连线靠参数名：下游节点 param 的 name 必须等于上游节点 result 的 name（或 flow 的 param 名）；\n"
             + "4) 只使用清单里存在的技能，不要发明新的 reference；\n"
             + "5) routes 从 start 开始、到 end 结束，形如 {\"source\":\"start\",\"target\":\"N1\",\"condition\":\"true\"}。\n";
 
     private String buildPrompt(String exampleJson, String requirement, String skills,
                                String flowId, String shortId) {
+        String baseFlowId = findBaseFlowId(requirement);
         StringBuilder sb = new StringBuilder();
         sb.append("示例编排（参考它的结构）：\n").append(exampleJson).append("\n\n");
         sb.append("需求：").append(requirement.trim()).append("\n");
+        if (baseFlowId != null) {
+            sb.append("【硬性要求】必须包含一个节点，type=\"flow\"，reference=\"").append(baseFlowId)
+              .append("\"，把它当作一个整体步骤使用；不要展开它的内部步骤，不要重复实现它已经做的事。\n");
+        }
         sb.append("生成的新编排 id 必须是：").append(flowId).append("，name 必须是：").append(shortId).append("\n");
         sb.append("参数对应关系很重要：节点参数里，前面节点的输出名必须对应后面节点的输入名。\n");
-        sb.append("可用技能如下。每个节点 node.reference 必须用 reference= 后面的那个 FLOW_CODE_ 名字，不要用第一列的流程 id：\n");
+        sb.append("可用技能如下。每个节点写 type=\"flow\"，reference 用第一列的流程 id：\n");
         sb.append(skills);
         return sb.toString();
     }
 
     // ==================== 工具 ====================
+
+    /** 从需求文本里找出一个已注册的 flow id，作为"必须复用"的基础流程 */
+    private static String findBaseFlowId(String requirement) {
+        if (requirement == null) {
+            return null;
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("@[A-Za-z0-9_.\\-]+/FLOW_[A-Za-z0-9_]+")
+                .matcher(requirement);
+        java.util.Set<String> known = FlowEngine.instance().getFlows().keySet();
+        while (m.find()) {
+            String id = m.group();
+            if (known.contains(id)) {
+                return id;
+            }
+        }
+        return null;
+    }
 
     private static JSONObject parse(String structure) {
         if (structure == null || structure.trim().isEmpty()) {

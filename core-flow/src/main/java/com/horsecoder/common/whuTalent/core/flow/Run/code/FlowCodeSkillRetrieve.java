@@ -41,7 +41,6 @@ public class FlowCodeSkillRetrieve {
             }
             StringBuilder line = new StringBuilder();
             line.append(id)
-                    .append(" | reference=").append(referenceOf(config))
                     .append(" | 说明: ").append(nvl(config.getDescription()))
                     .append(" | 入参").append(size(config.getParams())).append("个: ")
                     .append(renderParams(config.getParams()))
