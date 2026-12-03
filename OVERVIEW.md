@@ -1,166 +1,166 @@
 # 项目总说明
 
 > 本文件是**整个项目的入口**，4 个仓库的 README 都会链接到这里。
-
-**课题**：基于人工设计 skill 失败反馈的 skill 质量报告生成方法研究
+>
+> **课题**：基于人工设计 skill 失败反馈的 skill 质量报告生成方法研究
+> **本周方向**：让大模型把自然语言需求翻译成技能编排（flow JSON），交给流程引擎执行，失败时用报告驱动自动修复。
 
 ---
 
 ## 一、一句话概括
 
-人工把数据集里的 skill 编排成一条链去完成任务；链执行失败时，系统自动生成一份
- **「指得出问题、给得出改法」** 的错误报告，帮助使用者修复编排，直到链路通过。
-
+人工或大模型把数据集里的 skill 编排成一条链；链执行失败时，系统给出**指得出问题、给得出改法**的错误信息，并**把错误回喂大模型自动修复**，直到链能跑通。
 
 ---
 
-## 二、四个仓库
+## 二、现在的架构（2025-12 改造后）
+
+```
+前端：输入自然语言 + 画布
+        ↓  POST /api/engine/flow  (flowId = FLOW_RUN)
+后端：FlowCodeRun
+        ① 取一个已注册的 flow 当示例
+        ② 跑 FLOW_RETRIEVE 检索可用技能（遍历引擎里的 flow）
+        ③ 拼提示词 → 调大模型
+        ④ 校验 → FlowEngine.addFlow 注册 → 落盘
+        ↓  GET /dynamic/run
+流程引擎：按 flow JSON 调度
+        节点 type=flow → 调用子流程（可以是历史生成的链）
+        节点 type=event → Java FlowCode
+        ↓
+Java → PythonBridge → python 脚本（读写 PDF/Excel/PPT）
+        ↓  失败
+修复环：错误 + 当前 flow + 需求 回喂模型 → 生成 _r2 → 重跑（≤3 轮）
+        ↓
+结果 + 产物文件 + 前端画布
+```
+
+**关键点**：编排的载体是 **flow JSON**，不是手写 Java 类；引擎原生执行，节点可以嵌套组合。
+
+---
+
+## 三、四个仓库
 
 | 仓库 | 地址 | 职责 | 改动 |
 |---|---|---|---|
-| **后端**（主仓库） | https://github.com/lingtengtang1-glitch/rsi-data-spring-boot | 技能桥接、错误报告生成、任务编排、HTTP 接口 | ✅ 大量 |
-| 前端 | https://github.com/lingtengtang1-glitch/rsi-data-platform | 任务选择、运行触发、报告展示、技能链可视化 | ✅ 2 个文件 |
-| 画布框架 | https://github.com/lingtengtang1-glitch/rsi-data-visual | 技能链可视化组件库（`@horsecoder/visual-core`） | ⚠️ 源码 0 改动，仅 node_modules 补丁 |
-| 流程框架 | https://github.com/lingtengtang1-glitch/rsi-flow | 流程引擎（`cc.eamon.open:flow-*:0.4.14`） | ❌ 无改动 |
-
-### 仓库关系
-
-```
-┌────────────────────────────┐
-│ 前端 rsi-data-platform      │  Next.js 页面：选任务 / 点运行 / 看报告 / 看技能链
-└──────────┬─────────────────┘
-           │ HTTP  /skillTesting-core/*  → 127.0.0.1:33477
-           ▼
-┌────────────────────────────┐
-│ 后端 rsi-data-spring-boot   │  ★ 本课题主战场
-│  · bridge   Java → Python   │
-│  · report   错误报告引擎     │
-│  · task     任务注册与接口   │
-│  · orchestration  6 条任务链 │
-│  · skill-data  技能与数据    │
-└──────┬──────────────┬──────┘
-       │ Maven 依赖    │ Maven 依赖
-       ▼              ▼
-┌─────────────┐  ┌──────────────────┐
-│ rsi-flow    │  │ 画布库 rsi-data-visual │
-│ 流程引擎     │  │ （前端通过 file: 引用） │
-└─────────────┘  └──────────────────┘
-```
+| **后端**（主仓库） | https://github.com/lingtengtang1-glitch/rsi-data-spring-boot | 生成编排、引擎接入、Java 调 Python、修复环、落盘 | ✅ 大量 |
+| 前端 | https://github.com/lingtengtang1-glitch/rsi-data-platform | 需求输入、生成、运行、画布展示 | ✅ 1 个页面文件 |
+| 画布框架 | https://github.com/lingtengtang1-glitch/rsi-data-visual | 技能链可视化组件库 | ⚠️ 源码 0 改动 |
+| 流程框架 | https://github.com/lingtengtang1-glitch/rsi-flow | 流程引擎（需含 `addFlow` / `getFlows` 的版本） | ⚠️ 使用其新版本 |
 
 ---
 
-## 三、核心成果
+## 四、核心文件在哪
 
-### 1. 报告长什么样
+### 4.1 技能（三层）
 
-```
-========== 编排执行报告 ==========
-任务: court-form-filling-iteration
-编排: v1
-结论: 失败（2 个节点，失败 2 个）
-摘要: 2 个节点中 2 个失败；根因定位在 n1-检查可填(pdf)：技能需要的前置文件不存在
-
----------- 节点执行 ----------
-  n1-检查可填 pdf    fail    562ms
-  n2-导出字段 pdf    fail    604ms
-
----------- 问题清单 ----------
-[1] [ERROR] INPUT_MISSING  技能需要的前置文件不存在
-    节点: n1-检查可填 (pdf)
-    证据: FileNotFoundError: ... 'skill-data/samples/sc100-blank.pdf'
-    建议: 检查该节点的输入路径是否写对；若该文件应由上游产出，说明缺少上游步骤
-[2] [ERROR] UPSTREAM_FAILED  上游节点失败，导致本节点缺少输入
-    节点: n2-导出字段 (pdf)   关联: [n1-检查可填]
-    建议: 先修复上游节点 n1-检查可填，本节点通常无需改动
-```
-
-### 2. 能识别的 7 类问题
-
-| 分类 | 含义 | 责任方 |
-|---|---|---|
-| `INPUT_MISSING` | 输入文件不存在 | 编排（路径 / 缺上游） |
-| `PARAM_MISSING` | 参数没绑上 | 编排 |
-| `UPSTREAM_FAILED` | 被上游拖累 | 编排（只需改上游） |
-| `CONFIG_ERROR` | 数据目录 / 脚本找不到 | 环境配置 |
-| `SKILL_NOT_FOUND` | 流程 id / reference 写错 | 编排 |
-| `SKILL_ERROR` | 技能内部异常 | 技能本身 |
-| `EMPTY_OUTPUT` | 成功但没产出 | 技能 |
-
-报告原文见后端仓库 `docs/reports/`。
-
-### 4. 可运行的任务（6 个）
-
-| 任务 | 链路 |
+| 层 | 位置 |
 |---|---|
-| `court-form-filling` | 检查可填 → 导出字段 → 映射案件信息 → 生成PDF |
-| `powerlifting-coef-calc` | 男子83kg → 女子60kg → 重算成绩表 |
-| `pdf-excel-diff` | 提取PDF表格 → 重算Excel → 比对差异 → 汇总 |
-| `organize-messy-files` | 主题分类归档 → 统计结果 |
-| `exceltable-in-ppt` | 盘点PPT → 提取内嵌表格 → 重算表格 → 写回PPT → 校验 |
-| `pptx-reference-formatting` | 盘点PPT → 替换内容 → 回读校验 |
+| **Python 脚本** | `rsi-skill-spring-boot/skill-data/dataset/skills/<任务>/<技能>/scripts/*.py`<br>`rsi-skill-spring-boot/skill-data/tools/*.py`（自建 5 个） |
+| **Java 调 Python** | `core-flow/src/main/java/.../flow/Skill/code/FlowCodeOffice.java`（13 个技能入口）<br>`.../Skill/code/Tool*.java`（3 个工具）<br>`.../Skill/code/FlowCodeSkill*.java`（21 个数据集技能包装） |
+| **技能 flow 定义** | `core-flow/src/main/resources/flow/Op/*.json`（13 个技能 + 2 个示例链） |
 
+### 4.2 编排与执行
+
+| 内容 | 位置 |
+|---|---|
+| 总入口 flow | `resources/flow/Run/flow-run.json` |
+| 生成控制 | `.../flow/Run/code/FlowCodeRun.java` |
+| 技能检索 | `.../flow/Run/code/FlowCodeSkillRetrieve.java` + `flow-retrieve.json` |
+| 失败修复 | `.../flow/codegen/FlowRepairer.java` |
+| 落盘与恢复 | `.../flow/codegen/GeneratedFlowStore.java` |
+| 参数默认值 | `.../flow/codegen/FlowDefaults.java` |
+| 大模型客户端 | `.../flow/llm/LlmClient.java` |
+
+### 4.3 生成的链与产物
+
+```
+rsi-skill-spring-boot/skill-data/
+├─ generated/flows/FLOW_GEN_<时间戳>.json       生成的链（可被其它链引用）
+├─ generated/flows/FLOW_GEN_<时间戳>.meta.json  原始需求
+├─ generated/flows/FLOW_GEN_..._r2.json         修复版本
+├─ reports/flow-<id>/...                        自动运行产物
+└─ reports/run-<id>/...                         手动运行产物
+```
 
 ---
 
-## 四、怎么跑起来
+## 五、怎么跑起来
 
-### 1. 后端起服务（端口 33477）
+### 1. 后端（端口 33477）
 
-```bash
-# 1. 准备 Python 环境（首次）
-cd skill-data
-python -m venv .venv
-.venv/Scripts/pip install -r requirements.txt
-
-# 2. 启动（IDEA 运行 AppTestStarter，或命令行）
-# VM options 必须加：
--Dskill.python=D:\skills_research\rsi-skill-spring-boot\skill-data\.venv\Scripts\python.exe
+```
+主类：com.horsecoder.common.whuTalent.core.test.starter.AppTestStarter
+VM：  -Dskill.python=<repo>\skill-data\.venv\Scripts\python.exe
+环境：LLM_API_KEY=<key>   可选 LLM_BASE_URL / LLM_MODEL
 ```
 
-依赖：JDK 1.8、Maven 3.6+、Python 3.12、LibreOffice 26.8+（xlsx 重算需要）。
+依赖：JDK 1.8、Maven、Python 3.12、LibreOffice（xlsx 重算）。
 
-### 2. 前端起服务（端口 3000）
+### 2. 前端（端口 3000）
 
 ```bash
-# 画布库需与前端同父目录，且目录名为 rsi-flow-visual
+# 画布库要与前端同父目录，且目录名 rsi-flow-visual
 git clone https://github.com/lingtengtang1-glitch/rsi-data-visual.git rsi-flow-visual
 git clone https://github.com/lingtengtang1-glitch/rsi-data-platform.git
-cd rsi-data-platform
-pnpm install
-pnpm dev
+cd rsi-data-platform && pnpm install && pnpm dev
 ```
 
 ### 3. 使用
 
-打开 http://localhost:3000 →
-
-1. 下拉框选任务 → 画布显示该任务的技能链
-2. 点「运行」→ 弹窗显示错误报告
-3. 报告同时落盘到 `skill-data/reports/<任务名>/<版本>.report.txt|json`
+```
+1. 打开 http://localhost:3000，强刷（Ctrl+Shift+R）
+2. 输入：提取 PDF 表格，重算 Excel，再比对出差异
+3. 点「生成编排」→ 等 1~3 分钟
+4. 弹窗显示 flow JSON + 运行结果；画布自动画出流程图
+5. 下拉框可选中已生成的链 → 点「运行」直接重跑（约 7 秒）
+```
 
 ---
 
-## 五、后端仓库结构
+## 六、已验证的结果
 
-```
-rsi-data-spring-boot/
-├─ core-flow/
-│  └─ src/main/java/.../flow/
-│     ├─ bridge/          Java 调 Python 的桥接（3 个类）
-│     ├─ report/          报告模型 + 规则引擎 + 渲染（8 个类）
-│     ├─ task/            任务接口 + 自动注册表（2 个类）
-│     ├─ orchestration/   6 条任务链 + 2 个演示（8 个类）
-│     ├─ Skill/code/      21 个技能执行体
-│     └─ Run/code/        FLOW_RUN 入口
-├─ core-web/              TaskController（任务列表 / 运行 / 图结构）
-├─ core-test/             演示与冒烟测试
-├─ skill-data/
-│  ├─ dataset/skills/     21 个技能脚本
-│  ├─ dataset/tasks/      10 个任务题面
-│  ├─ dataset/environment/ 任务输入文件
-│  ├─ samples/            测试样例
-│  ├─ tools/              自建工具（Excel 重算 / PDF 表格 / 文档分类 / PPT 内嵌表）
-│  ├─ requirements.txt    Python 依赖
-│  └─ reports/            运行产物（gitignore）
-└─ docs/reports/          关键报告证据（v1~v3 + broken）
-```
+| 需求 | 生成的链 | 结果 |
+|---|---|---|
+| PDF 员工表 ↔ Excel 对比 | 3 节点（提取→重算→比对） | ✅ 删除 1 / 新增 1 / 修改 1 |
+| PPT 内嵌 Excel 重算写回 | 3 节点（提取→重算→写回） | ✅ PPT 有效，内嵌表已更新 |
+| 盘点 PPT + 重算写回 | **2 节点（复用上一条链）** | ✅ 递归组合成功 |
+
+**第三条的意义**：上一次生成的链自动进入技能池，下一次被当成一个节点复用——这就是“递归自进化”。
+
+---
+
+## 七、接口一览
+
+| 方法 | 路径 | 作用 |
+|---|---|---|
+| POST | `/api/engine/flow` | 生成编排（`FLOW_RUN`） |
+| GET | `/api/engine/flow/dynamic/list` | 列出所有流程 |
+| GET | `/api/engine/flow/dynamic/get?flowId=` | 取 flow JSON |
+| GET | `/api/engine/flow/dynamic/graph?flowId=` | 取图结构（前端画图） |
+| GET | `/api/engine/flow/dynamic/run?flowId=&params=&resultName=` | 运行（自动补默认参数） |
+| POST | `/api/engine/flow/dynamic/repair?flowId=&maxRounds=3` | 失败修复并重跑 |
+
+---
+
+## 八、能力边界（诚实声明）
+
+| 有 | 没有 |
+|---|---|
+| 13 个技能可被编排（pdf/xlsx/pptx/docx/工具/DOTS） | 数据集其余技能未接入 |
+| 生成链落盘 + 重启恢复 | 没有跨机器的链版本管理 |
+| 失败后自动修复（≤3 轮） | 环境类错误（缺包/缺文件）修不了 |
+| 递归复用（链引用链） | 不能自己“发明”新的 Python 能力 |
+| 前端画流程图 | 画布暂不支持手工拖拽后回灌 |
+
+---
+
+## 九、责任说明
+
+| 内容 | 来源 |
+|---|---|
+| flow JSON 生成、检索、注册、修复环、落盘 | **本研究自研** |
+| Java 调 Python 桥接 | **本研究自研** |
+| 技能 Python 脚本（pypdf/openpyxl/python-pptx…） | 数据集 skillsbench 原生 |
+| `xlsx_recalc.py` / `pdf_tables.py` / `classify_docs.py` / `pptx_embed.py` / `table_diff.py` | **本研究补充** |
+| 流程引擎、画布组件库 | 团队框架 |

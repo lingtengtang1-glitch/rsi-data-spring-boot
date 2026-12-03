@@ -1,238 +1,197 @@
-> 📖 **项目总说明（先看这个）**：[项目总说明](OVERVIEW.md) —— 课题、四个仓库关系、运行步骤、核心成果
+# 后端：LLM 生成技能编排（flow JSON）并由流程引擎执行
 
-# 改动说明（相对上游）
-
-# ***重点说明***
-任务所要求的**错误报告**在前端选好对应skill链后，按下运行，会生成在"docs/reports"这个目录下，即目录下的那些txt文件，json文件是初步处理产生的
-
-
-## 一、上游基线
-
-| 项 | 值 |
-|---|---|
-| 上游仓库 | `https://github.com/ymxiong/rsi-skill-spring-boot` |
-| 基线提交 | `ff6db08`（作者 root，2026-11-23，`feat[AUTO](normal): push by auto`） |
-| 上游分支 | `origin/master` |
-| 当前分支 | `master` |
-
+> 本项目把「自然语言需求」翻译成一份 **flow JSON 编排**，注册进流程引擎后由引擎执行；
+> 运行失败时自动把错误回喂模型修复。底层技能仍是 **Java 调用 Python 脚本**。
 
 ---
 
-## 二、改动规模
+## 一、做什么
 
 ```
-431 个文件变更，新增 156,795 行，删除 8 行
+自然语言需求
+   ↓  取示例 flow + 检索可用技能
+大模型生成 flow JSON
+   ↓  校验 + addFlow 注册 + 落盘
+流程引擎执行（flow 节点可嵌套其它 flow）
+   ↓  失败则回喂错误，生成修复版本，重跑（最多 3 轮）
+结果 + 产物文件
 ```
 
-按区域分布：
-
-| 区域 | 文件数 |
-|---|---|
-| `skill-data/` | 357 |
-| `core-flow/` | 63 |
-| `core-test/` | 8 |
-| `core-web/` | 1 |
-| 根目录 | 2 |
+与上游相比，最大的变化是**编排队列从「手写 Java 类」变成「大模型生成的 flow JSON」**，由引擎原生调度。
 
 ---
 
-## 三、本次新增的 13 个提交
+## 二、与上游的差异
 
-| 提交 | 说明 |
-|---|---|
-| `42be410` | feat:更新示例代码 |
-| `e53e806` | feat:添加skill |
-| `a0f1520` | feat:添加生成错误报告代码 |
-| `635fb76` | feat:添加了用于通过java调用python的程序 |
-| `609bf36` | feat:将python语言的skill加入库，以实现由java文件间接调用skill文件 |
-| `8ac18c0` | fix:修改好了java文件调用skill的python文件的桥 |
-| `12c1075` | feat:测试时生成的错误报告文件 |
-| `bbea620` | feat:测试时生成的结果文件 |
-| `54f1f0a` | feat:添加了几项缺失了的skill |
-| `05b3073` | feat:添加了编排的操作说明，任务完成状态的说明 |
-| `2d617a4` | feat:补充了缺失的skill |
-| `af981ad` | feat:测试产生的文件 |
-| `d2fced5` | feat:最终测试运行成果 |
-
----
-
-## 四、新增的功能模块（Java）
-
-### 1. Java 调 Python 的桥接层
-
-```
-core-flow/src/main/java/com/horsecoder/common/whuTalent/core/flow/bridge/
-├─ PythonBridge.java           起 Python 子进程；支持脚本模式与函数模式
-├─ PythonSkillException.java   携带 Python 完整 traceback
-└─ SkillPaths.java             解析 skill-data 路径（四级回退）
-```
-
-作用：让 Java 能直接调用数据集里技能自带的 Python 脚本。
-
-### 2. 错误报告生成模块（核心）
-
-```
-core-flow/src/main/java/com/horsecoder/common/whuTalent/core/flow/report/
-├─ NodeRun.java            节点执行记录（模型）
-├─ ChainRun.java           链路容器（模型）
-├─ Finding.java            一条问题（模型）
-├─ FindingCategory.java    问题分类常量（模型）
-├─ ChainReport.java        报告成品（模型）
-├─ ReportGenerator.java    规则引擎：执行事实 → 诊断结论
-├─ ReportRenderer.java     渲染器：txt / json
-└─ ChainRecorder.java      执行记录器：采集 + 出报告 + 落盘
-```
-
-作用：把技能链的执行信号映射成「问题分类 + 证据 + 修复建议」。
-
-### 3. 任务注册与接口
-
-```
-core-flow/.../flow/task/
-├─ TaskOrchestration.java   任务接口（name / title / run）
-└─ TaskRegistry.java        Spring 自动注册表
-
-core-web/.../flow/TaskController.java
-  GET  /api/engine/task/list          任务列表
-  POST /api/engine/task/run?name=xxx  运行任务并返回报告
-```
-
-### 4. 编排实现
-
-```
-core-flow/.../flow/orchestration/
-├─ CourtFormFillingIteration.java   v1→v3 迭代演示（失败→失败→通过）
-├─ CourtFormFillingTask.java        完整填表链路
-├─ CourtFormFillingBrokenTask.java  故意出错的演示
-├─ PptxFormattingTask.java          PPT 编辑链路
-└─ PowerliftingTask.java            DOTS 计算 + Excel 重算
-```
-
-### 5. 21 个技能接入
-
-```
-core-flow/.../flow/Skill/code/FlowCodeSkill*.java     21 个
-core-flow/src/main/resources/flow/Skill/flow-skill-*.json   21 个
-```
-
-每个技能一个 Java 类 + 一个流程定义，覆盖 10 个任务的 21 个技能实例。
-
-### 6. 演示与测试类
-
-```
-core-test/src/test/java/.../task/
-├─ MyChainTemplate.java        编排模板
-└─ TaskCourtFormFilling.java   完整任务示例（含正确/出错两次运行）
-
-core-test/src/test/java/.../report/
-├─ ReportDemo.java             报告生成演示
-├─ ChainDemo.java              编排闭环演示
-├─ CourtFormFillingDemo.java   填表链路演示
-└─ PptxDemo.java               PPT 链路演示
-
-core-test/src/test/java/.../bridge/
-├─ BridgeDemo.java             Python 桥接演示
-└─ SkillSmokeTest.java         全部技能的冒烟测试
-```
-
----
-
-## 五、新增的数据目录
-
-```
-skill-data/                                约 263 MB（其中 .venv 256 MB，未提交）
-├─ dataset/skills/          21 个技能（SKILL.md + scripts）
-├─ dataset/tasks/           10 个任务题面
-├─ samples/                 测试输入（pdf / docx / pptx / xlsx）
-├─ tools/                   3 个自建脚本
-│  ├─ xlsx_recalc.py        Windows 兼容的 Excel 重算
-│  ├─ pdf_tables.py         PDF 表格提取
-│  └─ classify_docs.py      文档主题分类
-├─ reports/                 运行产生的报告与产物
-├─ .venv/                   Python 虚拟环境（已忽略，未提交）
-└─ README / WIRING-STATUS / HOW-TO-ORCHESTRATE / TASKS / MANIFEST
-```
-
-**源数据**：来自 skillsbench 数据集，原先放在 `D:\Projects\tmp\skillsbench-10`，为便于工程内引用而复制进来。
-
----
-
-## 六、修改过的原有文件
-
-| 文件 | 改动 |
-|---|---|
-| `core-flow/.../flow/Run/code/FlowCodeRun.java` | 从"调用 FLOW_ADD 算加法"改为"按 structure 里的 taskName 执行注册任务并返回报告 JSON" |
-| `core-flow/.../flow/Skill/code/FlowCodeAdd.java` | 早期调试流程引擎时调整（加法示例） |
-| `core-flow/src/main/resources/flow/Run/flow-run.json` | 配合 FlowCodeRun 的出入参 |
-| `core-flow/src/main/resources/flow/Skill/flow-add.json` | 配合 FlowCodeAdd 的出入参 |
-| `.idea/modules.xml`、`.idea/workspace.xml` | IDEA 自动生成（可忽略） |
-| `core.iml` | IDEA 模块文件（可忽略） |
-
----
-
-## 相关仓库
-
-| 仓库 | 地址 | 说明 |
+| 项 | 上游 | 现在 |
 |---|---|---|
-| 后端 | https://github.com/lingtengtang1-glitch/rsi-data-spring-boot | 技能桥接、错误报告生成、任务编排（本仓库） |
-| 前端 | https://github.com/lingtengtang1-glitch/rsi-data-platform | 任务选择、运行触发、报告展示 |
-| 画布框架 | https://github.com/lingtengtang1-glitch/rsi-data-visual | 技能链可视化组件库 |
-| 流程框架 | https://github.com/lingtengtang1-glitch/rsi-flow | 流程引擎（`cc.eamon.open:flow-*`） |
+| 编排载体 | 手写 `TaskOrchestration` 实现类 | 模型生成的 flow JSON + 引擎执行 |
+| 流程引擎 | `cc.eamon.open:flow-*:0.4.14`（无动态注册） | 升级版（含 `addFlow` / `getFlows`） |
+| 技能粒度 | 每个技能一个 flow，只收一个 `input` 字符串 | 13 个技能流程，参数/返回显式命名 |
+| 编排执行 | 直接 `task.run()` | `FlowEngine.run(flowId)` |
+| 生成物落盘 | `skill-data/generated/<任务>/Xxx.java` | `skill-data/generated/flows/<FLOW_GEN_*.json>` |
+| 手写编排类 | 8 个（court-form-filling 等） | **已移除**（备份在 `D:\skills_research\backup`） |
+
 ---
 
-## 环境依赖
+## 三、目录与关键文件
 
-### 运行环境
+```
+core-flow/src/main/java/com/horsecoder/common/whuTalent/core/flow/
+├─ Run/code/
+│  ├─ FlowCodeRun.java              ★ 生成编排的总控制（示例→检索→LLM→注册→落盘）
+│  └─ FlowCodeSkillRetrieve.java    ★ 技能检索（遍历引擎里的 flow）
+├─ Skill/code/
+│  ├─ FlowCodeOffice.java           ★ 13 个技能的多参数 Java 入口
+│  ├─ ToolTableDiff.java / ToolPptxEmbed.java / ToolClassifyDocs.java
+│  ├─ FlowCodeSkill*.java           数据集技能包装（21 个，保留）
+│  └─ README.md                     命名约定
+├─ bridge/
+│  ├─ PythonBridge.java             Java → Python 子进程
+│  └─ SkillPaths.java               数据根目录/脚本定位
+├─ codegen/
+│  ├─ GeneratedFlowStore.java       ★ 生成链落盘 + 启动恢复
+│  ├─ FlowRepairer.java             ★ 失败修复环（回喂错误，最多 3 轮）
+│  ├─ FlowDefaults.java             参数默认值（样例文件映射）
+│  └─ JavaTaskCompiler / JavaTaskGenerator / DynamicTaskLoader   旧 Java 生成路径（遗留，不再使用）
+├─ llm/
+│  ├─ LlmClient.java                大模型客户端（OpenAI / Anthropic 双协议）
+│  └─ LlmProperties.java            配置（base-url / model / key / 超时）
+└─ AppContext.java                  流程类静态获取 Spring Bean
 
-| 依赖 | 版本 | 说明 |
+core-flow/src/main/resources/flow/
+├─ Op/*.json          15 个：13 个技能流程 + 2 个示例链
+├─ Run/*.json          2 个：FLOW_RUN（总入口）、FLOW_RETRIEVE（技能检索）
+└─ Skill/*.json       22 个：早期单参数技能流程（不参与检索）
+
+core-web/src/main/java/com/horsecoder/common/whuTalent/core/flow/
+├─ FlowEngineController.java        POST /api/engine/flow
+├─ FlowDynamicController.java       GET  /api/engine/flow/dynamic/{list,get,graph,run} + POST repair
+└─ CorsConfig.java                  允许前端直连 33477
+
+core-test/src/test/java/.../starter/AppTestStarter.java   启动入口
+```
+
+---
+
+## 四、怎么跑
+
+### 1. 环境
+
+| 依赖 | 版本 |
+|---|---|
+| JDK | 1.8 |
+| Maven | 3.6+ |
+| Python | 3.12（`skill-data/.venv`） |
+| LibreOffice | 26.8+（`xlsx.recalc` 需要） |
+
+Python 依赖见 `skill-data/requirements.txt`（拆分在 `skill-data/requirements.d/`）。
+
+### 2. 启动
+
+```
+主类：com.horsecoder.common.whuTalent.core.test.starter.AppTestStarter
+VM options：-Dskill.python=D:\skills_research\rsi-skill-spring-boot\skill-data\.venv\Scripts\python.exe
+环境变量：LLM_API_KEY=<你的 key>
+端口：33477
+```
+
+可选环境变量：`LLM_BASE_URL`、`LLM_MODEL`（默认 `https://api.deepseek.com` + `deepseek-v4-pro`）。
+
+### 3. 起完检查
+
+```
+GET http://127.0.0.1:33477/api/engine/flow/dynamic/list
+→ {"count": 39~42, "flows": [...]}
+```
+
+---
+
+## 五、一次生成的内部流程
+
+| 步 | 做什么 | 文件 |
 |---|---|---|
-| JDK | 1.8.0_202 | 编译运行后端 |
-| Maven | 3.6+ | 构建 |
-| Python | 3.12 | 执行技能脚本 |
-| LibreOffice | 26.8+ | `xlsx` 技能重算公式需要 |
+| 1 | 解析 structure，取 `requirement` | `FlowCodeRun` |
+| 2 | 取示例 flow（`FLOW_OP_CHAIN_V2`） | `resources/flow/Op/flow-op-chain-v2.json` |
+| 3 | 跑 `FLOW_RETRIEVE` 得技能清单 | `flow-retrieve.json` + `FlowCodeSkillRetrieve` |
+| 4 | 拼提示词调模型 | `LlmClient` |
+| 5 | 校验 reference → `addFlow` | `FlowCodeRun` |
+| 6 | 落盘 | `GeneratedFlowStore` |
 
-### Python 依赖
-
-虚拟环境 `skill-data/.venv` **未提交**（256 MB），需按下列清单重建：
-
-```bash
-cd skill-data
-python -m venv .venv
-.venv/Scripts/pip install -r requirements.txt
-```
-
-`skill-data/requirements.txt` 内容：
+**产物**：
 
 ```
-pypdf==5.1.0
-fillpdf==0.7.3
-pdfrw==0.4
-PyPDF2==3.0.1
-reportlab==4.2.5
-cryptography==43.0.3
-PyMuPDF==1.24.10
-Pillow==11.1.0
-python-pptx==1.0.2
-defusedxml==0.7.1
-openpyxl==3.1.5
-pandas==2.2.3
-python-docx==1.1.2
-pdfplumber==0.11.4
-tabula-py==2.9.3
-lxml==5.3.0
-six==1.17.0
+skill-data/generated/flows/FLOW_GEN_<时间戳>.json        生成的链
+skill-data/generated/flows/FLOW_GEN_<时间戳>.meta.json   原始需求
 ```
 
-> 版本来自数据集各任务的 `environment/<任务>/Dockerfile`，不要随意升级（`pypdf` 新版会因 AES 解密缺 `cryptography` 而失败）。
+**运行产物**：
 
-### 启动参数
-
-```bash
-# 必须指定 Python 解释器，否则技能调不起来
--Dskill.python=D:\skills_research\rsi-skill-spring-boot\skill-data\.venv\Scripts\python.exe
+```
+skill-data/reports/flow-<id>/...     自动运行的中间/最终文件
+skill-data/reports/run-<id>/...      手动点「运行」的产物
 ```
 
-### 数据目录
+---
 
-`skill-data/` 已包含：21 个技能脚本、10 个任务题面、6 个任务的输入文件、样例、自建工具。
-被忽略的大体积素材（`organize-messy-files` 36 MB、`paper-anonymizer` 7.3 MB）需要时从上游数据集获取。
+## 六、接口
+
+| 方法 | 路径 | 作用 |
+|---|---|---|
+| POST | `/api/engine/flow` | 入口：`{flowId: FLOW_RUN, params:{structure}}`，生成编排 |
+| GET | `/api/engine/flow/dynamic/list` | 列出所有流程 |
+| GET | `/api/engine/flow/dynamic/get?flowId=` | 取完整 flow JSON |
+| GET | `/api/engine/flow/dynamic/graph?flowId=` | 取图结构（nodes/edges），前端画图 |
+| GET | `/api/engine/flow/dynamic/run?flowId=&params=&resultName=` | 运行（缺参数自动补默认值） |
+| POST | `/api/engine/flow/dynamic/repair?flowId=&maxRounds=3` | 失败修复并重跑 |
+
+---
+
+## 七、技能清单（13 个）
+
+| 技能 | 方法 | 参数 | 输出 |
+|---|---|---|---|
+| `pdf.checkFillable` | `FlowCodeOffice.pdfCheckFillable` | pdfPath | result |
+| `pdf.extractFields` | `pdfExtractFields` | pdfPath, outJsonPath | outJsonPath |
+| `pdf.fillForm` | `pdfFillForm` | pdfPath, fieldsJsonPath, outPdfPath | outPdfPath |
+| `pdf.extractTables` | `pdfExtractTables` | pdfPath, outJsonPath | outJsonPath |
+| `xlsx.recalc` | `xlsxRecalc` | xlsxPath, outDir | outputPath |
+| `pptx.inventory` | `pptxInventory` | pptxPath, outJsonPath | outJsonPath |
+| `pptx.replace` | `pptxReplace` | pptxPath, replacementsJsonPath, outPptxPath | outPptxPath |
+| `docx.unpack` | `docxUnpack` | docxPath, outDir | outDir |
+| `tool.tableDiff` | `ToolTableDiff.compare` | tablesJson, xlsx, outJson | summary |
+| `tool.pptxEmbed.extract` | `ToolPptxEmbed.extract` | pptx, outDir | xlsxPath |
+| `tool.pptxEmbed.replace` | `ToolPptxEmbed.replace` | pptx, xlsx, outPptx | outPptx |
+| `tool.classifyDocs` | `ToolClassifyDocs.organize` | srcDir, outDir | outDir |
+| `powerlifting.dots` | `pdf...` → `Powerlifting.dotsText` | sex, bodyweightKg, totalKg | score |
+
+底层脚本：
+
+```
+skill-data/dataset/skills/<任务>/<技能>/scripts/*.py    数据集原生
+skill-data/tools/*.py                                 自建（xlsx_recalc / pdf_tables / classify_docs / pptx_embed / table_diff）
+```
+
+---
+
+## 八、已知限制
+
+| 限制 | 说明 |
+|---|---|
+| 只有 13 个技能 | 数据集其余技能未接入 |
+| 参数默认值写死样例 | 支持接口传参，前端暂无输入框 |
+| 无结果判分 | 只有“跑通/报错”，没有“结果对不对” |
+| 生成链只在 `generated/flows/` | 重启靠该目录恢复；删文件即丢失 |
+| 修复环依赖模型 | 环境类错误（缺包/缺文件）修不了 |
+| 旧 Java 生成路径残留 | `codegen/JavaTask*` 不再被调用 |
+
+---
+
+## 九、相关仓库
+
+| 仓库 | 地址 |
+|---|---|
+| 后端（本仓库） | https://github.com/lingtengtang1-glitch/rsi-data-spring-boot |
+| 前端 | https://github.com/lingtengtang1-glitch/rsi-data-platform |
+| 画布库 | https://github.com/lingtengtang1-glitch/rsi-data-visual |
+| 流程引擎 | https://github.com/lingtengtang1-glitch/rsi-flow |
