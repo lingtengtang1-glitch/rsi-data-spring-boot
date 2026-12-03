@@ -53,6 +53,10 @@ public class FlowCodeSkillRetrieve {
         FlowEngine.instance().register("skillCount", count);
     }
 
+    /**
+     * 只暴露"新技能流程"（FLOW_OP_*）和历史生成的流程（FLOW_GEN_*）。
+     * 旧的 FLOW_SKILL_*（单 input 参数）不暴露，避免和 FLOW_OP_* 重复、干扰模型选择。
+     */
     private static boolean isExcluded(String id) {
         if (id == null) {
             return true;
@@ -62,7 +66,7 @@ public class FlowCodeSkillRetrieve {
                 return true;
             }
         }
-        return false;
+        return !(id.contains("/FLOW_OP_") || id.contains("/FLOW_GEN_"));
     }
 
     private static int size(List<?> list) {
