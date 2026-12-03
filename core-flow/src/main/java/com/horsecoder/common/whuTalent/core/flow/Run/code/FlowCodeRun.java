@@ -171,6 +171,13 @@ public class FlowCodeRun {
             if (!holderReady) {
                 return err("流程注册后没有生成执行器（节点 reference 解析失败）: " + brief(flowJson));
             }
+            // 落盘，供前端画流程图 / 重启恢复
+            try {
+                AppContext.getBean(com.horsecoder.common.whuTalent.core.flow.codegen.GeneratedFlowStore.class)
+                        .save(flowId, JSON.toJSONString(generated));
+            } catch (Exception e) {
+                System.out.println("[FLOW_RUN] 保存流程失败: " + e.getMessage());
+            }
 
             // 6. 返回（不在本次调用里嵌套运行：嵌套会覆盖外层 flow 的 scope，导致外层取不到结果）
             Map<String, Object> params = collectParams(input, generated, shortId);

@@ -81,6 +81,53 @@ public class FlowDynamicController {
         return Status.successBuilder().addDataValue(data).map();
     }
 
+    @ApiOperation(value = "取流程的图结构", notes = "给前端画布用：nodes + edges")
+    @RequestMapping(value = "graph", method = RequestMethod.GET)
+    @ResponseBody
+    public Map<String, Object> graph(@RequestParam("flowId") String flowId) {
+        Map<String, Object> data = new LinkedHashMap<String, Object>();
+        FlowConfig config = FlowEngine.instance().getFlows().get(flowId);
+        if (config == null) {
+            data.put("error", "流程不存在: " + flowId);
+            return Status.successBuilder().addDataValue(data).map();
+        }
+        List<Map<String, Object>> nodes = new ArrayList<Map<String, Object>>();
+        java.util.Set<String> ids = new java.util.HashSet<String>();
+        if (config.getNodes() != null) {
+            for (cc.eamon.open.flow.config.flow.FlowNodeConfig n : config.getNodes()) {
+                Map<String, Object> m = new LinkedHashMap<String, Object>();
+                m.put("id", n.getId());
+                String ref = n.getReference() == null ? "" : n.getReference();
+                m.put("skill", ref.contains("/") ? ref.substring(ref.lastIndexOf('/') + 1) : ref);
+                m.put("label", n.getTitle() == null || n.getTitle().trim().isEmpty() ? n.getId() : n.getTitle());
+                nodes.add(m);
+                ids.add(n.getId());
+            }
+        }
+        List<Map<String, Object>> edges = new ArrayList<Map<String, Object>>();
+        if (config.getRoutes() != null) {
+            for (cc.eamon.open.flow.config.flow.FlowRouteConfig r : config.getRoutes()) {
+                String from = r.getSource();
+                String to = r.getTarget();
+                if (from == null || to == null) {
+                    continue;
+                }
+                if (!ids.contains(from) || !ids.contains(to)) {
+                    continue;
+                }
+                Map<String, Object> m = new LinkedHashMap<String, Object>();
+                m.put("from", from);
+                m.put("to", to);
+                edges.add(m);
+            }
+        }
+        data.put("taskName", config.getId());
+        data.put("title", config.getTitle() == null ? config.getId() : config.getTitle());
+        data.put("nodes", nodes);
+        data.put("edges", edges);
+        return Status.successBuilder().addDataValue(data).map();
+    }
+
     @ApiOperation(value = "查看某个 flow 的 JSON")
     @RequestMapping(value = "get", method = RequestMethod.GET)
     @ResponseBody
