@@ -159,23 +159,43 @@ public class FlowDynamicController {
     public Map<String, Object> run(@RequestParam("flowId") String flowId,
                                    @RequestParam(value = "input", required = false) String input,
                                    @RequestParam(value = "params", required = false) String paramsJson,
-                                   @RequestParam(value = "resultName", defaultValue = "result") String resultName) {
+                                   @RequestParam(value = "resultName", required = false) String resultName) {
         Map<String, Object> data = new LinkedHashMap<String, Object>();
         long start = System.currentTimeMillis();
         try {
+            FlowConfig config = FlowEngine.instance().getFlows().get(flowId);
+            if (config == null) {
+                data.put("ok", false);
+                data.put("error", "流程不存在: " + flowId);
+                data.put("elapsedMs", 0);
+                return Status.successBuilder().addDataValue(data).map();
+            }
+            String targetName = resultName;
+            if (targetName == null || targetName.trim().isEmpty() || "auto".equals(targetName)) {
+                targetName = (config.getResults() != null && !config.getResults().isEmpty())
+                        ? config.getResults().get(0).getName() : "result";
+            }
             FlowEngine engine = FlowEngine.instance();
+            Map<String, Object> given = new LinkedHashMap<String, Object>();
             if (paramsJson != null && !paramsJson.trim().isEmpty()) {
                 com.alibaba.fastjson.JSONObject obj = JSON.parseObject(paramsJson);
                 for (String key : obj.keySet()) {
-                    engine.register(key, obj.get(key));
+                    given.put(key, obj.get(key));
                 }
             }
+            Map<String, Object> all = com.horsecoder.common.whuTalent.core.flow.codegen.FlowDefaults
+                    .fill(config, flowId.substring(flowId.lastIndexOf('/') + 1), given);
+            for (Map.Entry<String, Object> e : all.entrySet()) {
+                engine.register(e.getKey(), e.getValue());
+            }
+            data.put("params", all);
             if (input != null) {
                 engine.register("input", input);
             }
-            Object result = engine.run(flowId).retrieve(resultName);
+            Object result = engine.run(flowId).retrieve(targetName);
             data.put("ok", true);
             data.put("result", result);
+            data.put("resultName", targetName);
         } catch (Exception e) {
             data.put("ok", false);
             data.put("error", e.getClass().getName() + ": " + e.getMessage());
