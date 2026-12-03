@@ -164,3 +164,95 @@ cd rsi-data-platform && pnpm install && pnpm dev
 | 技能 Python 脚本（pypdf/openpyxl/python-pptx…） | 数据集 skillsbench 原生 |
 | `xlsx_recalc.py` / `pdf_tables.py` / `classify_docs.py` / `pptx_embed.py` / `table_diff.py` | **本研究补充** |
 | 流程引擎、画布组件库 | 团队框架 |
+
+---
+
+## 十、实验结果与正确性证据（2026-12-03）
+
+### 10.1 三次实验
+
+| # | 需求（自然语言） | 生成的链 | 节点 | 结果 |
+|---|---|---|---|---|
+| 1 | 把 old_records.pdf 的表格提取出来，和重算后的 current.xlsx 比对 | `FLOW_GEN_20261203_130951` | 3 | ✅ 删除 1 / 新增 1 / 修改 1 |
+| 2 | 先把 input.pptx 里内嵌的 Excel 抽出来，重算完再写回 PPT | `FLOW_GEN_20261203_131833` | 3 | ✅ PPT 有效、内嵌表已更新 |
+| 3 | 先盘点 input.pptx 的结构，再把内嵌的 Excel 重算写回 PPT | `FLOW_GEN_20261203_133317` | **2（N2 引用第 2 条链）** | ✅ 递归复用 + 产物齐全 |
+
+生成链文件：
+
+```
+rsi-skill-spring-boot\skill-data\generated\flows\
+├─ FLOW_GEN_20261203_130951.json (+ .meta.json)
+├─ FLOW_GEN_20261203_131833.json (+ .meta.json)
+└─ FLOW_GEN_20261203_133317.json (+ .meta.json)
+```
+
+### 10.2 实验 1 的正确性证据（强证据，三方对照）
+
+**PDF 原始内容**（`old_records.pdf`，pypdf 抽文本）：
+
+```
+E001 Alice HR 5000
+E002 Bob   Eng 7000
+E003 Carol Eng 7200
+E004 Dave  Sales 6000
+```
+
+**Excel 原始内容**（`current.xlsx`，openpyxl 读单元格）：
+
+```
+E001 Alice HR 5000
+E003 Carol Eng 7800
+E004 Dave  Sales 6000
+E005 Eve   Eng 6800
+```
+
+**本次运行产出的差异**（`diff.json`）：
+
+```
+summary : PDF 4 行 / Excel 4 行；删除 1，新增 1，修改 1 处
+deleted : ['E002']                             ← PDF 有、Excel 没有 ✅
+added   : ['E005']                             ← Excel 有、PDF 没有 ✅
+modified: E003.Salary  pdf=7200 → excel=7800   ← 两边确实不同 ✅
+```
+
+**结论：三条差异与源数据逐条对应，不多不少——这是“结果正确”的确凿证据。**
+
+### 10.3 实验 2 / 3 的证据（结构有效，非语义正确）
+
+| 检查项 | 结果 |
+|---|---|
+| 写回的 pptx 能否解析 | ✅ 40 个 zip 条目 |
+| 内嵌表是否存在 | ✅ `ppt/embeddings/Microsoft_Excel_Worksheet.xlsx` |
+| 公式是否保留 | ✅ `=ROUND(1/B3,3)` 等原样保留 |
+| 文件大小变化 | 原始 10,206 B → 写回 7,524 B（LibreOffice 重存导致） |
+| 单元格缓存值 | 前后一致（数据未变，重算结果本应相同） |
+
+**局限：只能证明“PPT 没坏、表还在、公式保留”，不能证明“重算结果正确”——缺少判分标准。**
+
+### 10.4 证据分级
+
+| 任务 | 证据强度 | 能证明什么 |
+|---|---|---|
+| PDF ↔ Excel 比对 | **强** | 差异清单与源数据完全一致 |
+| PPT 内嵌表回写 | 中 | 结构有效、公式保留 |
+| 盘点 + 复用链 | 弱 | 产物齐全、递归复用成立，无内容判分 |
+
+### 10.5 产物位置
+
+```
+rsi-skill-spring-boot\skill-data\reports\
+├─ flow-FLOW_GEN_20261203_130951\   outJsonPath / recalcDir / diffJson
+├─ flow-FLOW_GEN_20261203_131833\   extractDir / recalcDir / outPptxPath
+└─ flow-FLOW_GEN_20261203_133317\   outJsonPath / extractDir / recalcDir / outPptxPath
+```
+
+### 10.6 复现方法
+
+```python
+import pdfplumber, openpyxl, json
+# 1) PDF 表格：pdfplumber / pypdf 抽文本
+# 2) Excel 数据：openpyxl.load_workbook(...)
+# 3) 差异结果：json.load(open(r"...\diff.json", encoding="utf-8"))
+```
+
+三项对照即可验证实验 1 的正确性；实验 2/3 需额外写判分脚本才能判定语义正确。
