@@ -173,8 +173,10 @@ public class FlowCodeRun {
             }
             // 落盘，供前端画流程图 / 重启恢复
             try {
-                AppContext.getBean(com.horsecoder.common.whuTalent.core.flow.codegen.GeneratedFlowStore.class)
-                        .save(flowId, JSON.toJSONString(generated));
+                com.horsecoder.common.whuTalent.core.flow.codegen.GeneratedFlowStore store =
+                        AppContext.getBean(com.horsecoder.common.whuTalent.core.flow.codegen.GeneratedFlowStore.class);
+                store.save(flowId, JSON.toJSONString(generated));
+                store.saveMeta(flowId, requirement);
             } catch (Exception e) {
                 System.out.println("[FLOW_RUN] 保存流程失败: " + e.getMessage());
             }

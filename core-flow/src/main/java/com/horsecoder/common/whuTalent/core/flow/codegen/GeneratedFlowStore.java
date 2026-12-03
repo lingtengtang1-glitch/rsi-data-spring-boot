@@ -71,6 +71,39 @@ public class GeneratedFlowStore {
                 + FlowEngine.instance().getFlows().size());
     }
 
+    /** 保存生成时的原始需求，供修复环使用 */
+    public void saveMeta(String flowId, String requirement) {
+        if (requirement == null) {
+            return;
+        }
+        File dir = new File(SkillPaths.root(), DIR);
+        if (!dir.exists()) {
+            dir.mkdirs();
+        }
+        File file = new File(dir, shortName(flowId) + ".meta.json");
+        try {
+            com.alibaba.fastjson.JSONObject meta = new com.alibaba.fastjson.JSONObject(true);
+            meta.put("requirement", requirement);
+            meta.put("savedAt", System.currentTimeMillis());
+            Files.write(file.toPath(), meta.toJSONString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** 读取生成时的原始需求 */
+    public String readRequirement(String flowId) {
+        File file = new File(new File(SkillPaths.root(), DIR), shortName(flowId) + ".meta.json");
+        if (!file.isFile()) {
+            return null;
+        }
+        try {
+            String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            return com.alibaba.fastjson.JSON.parseObject(text).getString("requirement");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** 列出磁盘上已保存的流程文件 */
     public List<File> list() {
         List<File> list = new ArrayList<File>();
