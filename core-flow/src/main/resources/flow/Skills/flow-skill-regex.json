@@ -1,0 +1,35 @@
+{
+  "id":"@cn.edu.whu/FLOW_REGEX",
+  "name":"FLOW_REGEX",
+  "type":"flow",
+  "title":"正则提取",
+  "description": "从加减算式中提取首个运算的 left、right、operator",
+  "params":[
+    { "title":"算式", "name":"expression", "type":"String", "notnull":true }
+  ],
+  "results":[
+    { "title":"左操作数", "name":"left", "type":"Double", "notnull":true },
+    { "title":"右操作数", "name":"right", "type":"Double", "notnull":true },
+    { "title":"运算符", "name":"operator", "type":"String", "notnull":true }
+  ],
+  "nodes":[
+    {
+      "id":"FLOW_NODE_REGEX",
+      "type":"event",
+      "title":"运行",
+      "reference":"FLOW_CODE_REGEX",
+      "params":[
+        { "title":"算式", "name":"expression", "type":"String", "notnull":true }
+      ],
+      "results":[
+        { "title":"左操作数", "name":"left", "type":"Double", "notnull":true },
+        { "title":"右操作数", "name":"right", "type":"Double", "notnull":true },
+        { "title":"运算符", "name":"operator", "type":"String", "notnull":true }
+      ]
+    }
+  ],
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_REGEX", "condition":"true" },
+    { "source":"FLOW_NODE_REGEX", "target":"end", "condition":"true" }
+  ]
+}

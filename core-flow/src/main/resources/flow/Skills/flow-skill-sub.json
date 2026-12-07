@@ -1,0 +1,33 @@
+{
+  "id":"@cn.edu.whu/FLOW_SUB",
+  "name":"FLOW_SUB",
+  "type":"flow",
+  "title":"减法",
+  "description": "FLOW_SUBTRACT 的短名别名，完成两个数的减法",
+  "params":[
+    { "title":"数1", "name":"num1", "type":"Double", "notnull":true },
+    { "title":"数2", "name":"num2", "type":"Double", "notnull":true }
+  ],
+  "results":[
+    { "title":"结果", "name":"result", "type":"Double", "notnull":true }
+  ],
+  "nodes":[
+    {
+      "id":"FLOW_NODE_SUB",
+      "type":"event",
+      "title":"运行",
+      "reference":"FLOW_CODE_SUBTRACT",
+      "params":[
+        { "title":"数1", "name":"num1", "type":"Double", "notnull":true },
+        { "title":"数2", "name":"num2", "type":"Double", "notnull":true }
+      ],
+      "results":[
+        { "title":"结果", "name":"result", "type":"Double", "notnull":true }
+      ]
+    }
+  ],
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_SUB", "condition":"true" },
+    { "source":"FLOW_NODE_SUB", "target":"end", "condition":"true" }
+  ]
+}

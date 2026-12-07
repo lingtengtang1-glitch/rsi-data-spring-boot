@@ -80,21 +80,4 @@ fabric.properties
 application-prod*.yaml
 Dockerfile.prod*
 
-# ===== 本研究新增（skill-data 相关）=====
-
-# Python 虚拟环境（约 256 MB，可按 skill-data/README.md 的依赖清单重建）
-skill-data/.venv/
-
-# Python 运行缓存
-__pycache__/
-*.py[cod]
-
-# 运行产物：报告、字段 JSON、填好的产物（每次运行都会变）
-skill-data/reports/
-
-# 任务输入里的大体积素材（本项目任务不使用；需要时从上游数据集获取）
-skill-data/dataset/environment/organize-messy-files/
-skill-data/dataset/environment/paper-anonymizer/
-
-# 任务镜像内的技能副本（与 dataset/skills 重复，省约 5 MB）
-skill-data/dataset/environment/*/skills/
+core-integration/src/main/resources/gpt-key/key.json

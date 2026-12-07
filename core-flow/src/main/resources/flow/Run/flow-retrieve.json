@@ -1,31 +1,30 @@
 {
-  "id": "@com.horsecoder.common.whuTalent.skillTesting.core/FLOW_RETRIEVE",
-  "name": "FLOW_RETRIEVE",
-  "type": "flow",
-  "title": "检索技能",
-  "description": "遍历引擎里已注册的流程，输出可被大模型使用的技能清单",
-  "params": [
-    { "title": "structure", "name": "structure", "type": "String", "notnull": false }
+  "id":"@com.horsecoder.common.whuTalent.flowTesting.core/FLOW_RETRIEVE",
+  "name":"FLOW_RETRIEVE",
+  "type":"flow",
+  "title":"检索skills",
+  "params":[
+    { "title":"结构", "name":"structure", "type":"String", "notnull":true }
   ],
-  "results": [
-    { "title": "skills", "name": "skills", "type": "String", "notnull": true }
+  "results":[
+    { "title":"运行结果", "name":"skills", "type":"List(String)", "notnull":true }
   ],
-  "nodes": [
+  "nodes":[
     {
-      "id": "N1",
-      "type": "event",
-      "title": "检索",
-      "reference": "FLOW_CODE_RETRIEVE",
-      "params": [
-        { "title": "structure", "name": "structure", "type": "String", "notnull": false }
+      "id":"FLOW_NODE_RETRIEVE",
+      "type":"event",
+      "title":"检索skills",
+      "reference":"FLOW_CODE_RETRIEVE",
+      "params":[
+        { "title":"结构", "name":"structure", "type":"String", "notnull":true }
       ],
-      "results": [
-        { "title": "skills", "name": "skills", "type": "String", "notnull": true }
+      "results":[
+        { "title":"运行结果", "name":"skills", "type":"List(String)", "notnull":true }
       ]
     }
   ],
-  "routes": [
-    { "source": "start", "target": "N1", "condition": "true" },
-    { "source": "N1", "target": "end", "condition": "true" }
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_RETRIEVE", "condition":"true" },
+    { "source":"FLOW_NODE_RETRIEVE", "target":"end", "condition":"true" }
   ]
 }

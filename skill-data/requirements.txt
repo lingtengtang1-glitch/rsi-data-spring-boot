@@ -1,2 +1,0 @@
-# 依赖按技能族拆分，见 requirements.d/
--r requirements.d/base.txt
