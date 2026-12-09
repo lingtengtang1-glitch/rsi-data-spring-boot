@@ -1,0 +1,32 @@
+{
+  "id":"@com.horsecoder.common.whuTalent.skillTesting.core/FLOW_ADD",
+  "name":"FLOW_ADD",
+  "type":"flow",
+  "title":"运行",
+  "params":[
+    { "title":"数1", "name":"num1", "type":"Double", "notnull":false },
+    { "title":"数2", "name":"num2", "type":"Double", "notnull":false }
+  ],
+  "results":[
+    { "title":"结果", "name":"result", "type":"Double", "notnull":true }
+  ],
+  "nodes":[
+    {
+      "id":"FLOW_NODE_ADD",
+      "type":"event",
+      "title":"运行",
+      "reference":"FLOW_CODE_ADD",
+      "params":[
+        { "title":"数1", "name":"num1", "type":"Double", "notnull":false },
+        { "title":"数2", "name":"num2", "type":"Double", "notnull":false }
+      ],
+      "results":[
+        { "title":"结果", "name":"result", "type":"Double", "notnull":true }
+      ]
+    }
+  ],
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_ADD", "condition":"true" },
+    { "source":"FLOW_NODE_ADD", "target":"end", "condition":"true" }
+  ]
+}

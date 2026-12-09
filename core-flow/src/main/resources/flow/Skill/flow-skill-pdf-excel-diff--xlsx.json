@@ -1,0 +1,33 @@
+{
+  "id":"@com.horsecoder.common.whuTalent.skillTesting.core/FLOW_SKILL_PDF_EXCEL_DIFF_XLSX",
+  "name":"FLOW_SKILL_PDF_EXCEL_DIFF_XLSX",
+  "type":"flow",
+  "title":"pdf-excel-diff/xlsx",
+  "description": "Comprehensive spreadsheet creation, editing, and analysis with support for formulas, formatting, data analysis, and visualization. When Claude needs to work wit...",
+  "params":[
+    { "title":"输入", "name":"input", "type":"String", "notnull":false },
+    { "title":"输出", "name":"output", "type":"String", "notnull":false }
+  ],
+  "results":[
+    { "title":"结果", "name":"result", "type":"String", "notnull":true }
+  ],
+  "nodes":[
+    {
+      "id":"FLOW_NODE_SKILL_PDF_EXCEL_DIFF_XLSX",
+      "type":"event",
+      "title":"运行",
+      "reference":"FLOW_CODE_SKILL_PDF_EXCEL_DIFF_XLSX",
+      "params":[
+        { "title":"输入", "name":"input", "type":"String", "notnull":false },
+        { "title":"输出", "name":"output", "type":"String", "notnull":false }
+      ],
+      "results":[
+        { "title":"结果", "name":"result", "type":"String", "notnull":true }
+      ]
+    }
+  ],
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_SKILL_PDF_EXCEL_DIFF_XLSX", "condition":"true" },
+    { "source":"FLOW_NODE_SKILL_PDF_EXCEL_DIFF_XLSX", "target":"end", "condition":"true" }
+  ]
+}

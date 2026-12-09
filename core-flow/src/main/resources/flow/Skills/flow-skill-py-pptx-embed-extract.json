@@ -1,0 +1,33 @@
+{
+  "id":"@cn.edu.whu/FLOW_PY_PPTX_EMBED_EXTRACT",
+  "name":"FLOW_PY_PPTX_EMBED_EXTRACT",
+  "type":"flow",
+  "title":"提取PPT内嵌Excel",
+  "description":"从 pptx 的 ppt/embeddings 里抽出内嵌的 Excel，保存到输出目录（Python 技能）",
+  "params":[
+    { "title":"PPT 路径", "name":"pptx", "type":"String", "notnull":true },
+    { "title":"输出目录", "name":"outDir", "type":"String", "notnull":true }
+  ],
+  "results":[
+    { "title":"Excel 路径", "name":"xlsxPath", "type":"String", "notnull":true }
+  ],
+  "nodes":[
+    {
+      "id":"FLOW_NODE_PY_PPTX_EMBED_EXTRACT",
+      "type":"event",
+      "title":"提取内嵌Excel",
+      "reference":"FLOW_CODE_PY_PPTX_EMBED_EXTRACT",
+      "params":[
+        { "title":"PPT 路径", "name":"pptx", "type":"String", "notnull":true },
+        { "title":"输出目录", "name":"outDir", "type":"String", "notnull":true }
+      ],
+      "results":[
+        { "title":"Excel 路径", "name":"xlsxPath", "type":"String", "notnull":true }
+      ]
+    }
+  ],
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_PY_PPTX_EMBED_EXTRACT", "condition":"true" },
+    { "source":"FLOW_NODE_PY_PPTX_EMBED_EXTRACT", "target":"end", "condition":"true" }
+  ]
+}

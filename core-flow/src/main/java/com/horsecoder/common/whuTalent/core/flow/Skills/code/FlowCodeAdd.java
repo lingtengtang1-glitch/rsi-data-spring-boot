@@ -7,7 +7,7 @@ import cc.eamon.open.flow.spring.FlowComponent;
 
 /**
  * 运行
- * @cn.edu.whu/FLOW_ADD
+ * @com.horsecoder.common.whuTalent.skillTesting.core/FLOW_ADD
  * <p>
  * Author: horsecoder
  * Email: eamon@horsecoder.com
@@ -19,6 +19,7 @@ public class FlowCodeAdd {
      * 运行
      * FLOW_CODE_ADD
      *
+     * @result result 运行结果
      */
     @Flow("FLOW_CODE_ADD")
     public void flowCodeRun(
@@ -28,8 +29,8 @@ public class FlowCodeAdd {
         // 初始化流程出参
         Double result = null;
         // TODO：开始流程
+        result = num1 +num2;
 
-        result = num1 + num2;
 
 
         // 结束流程

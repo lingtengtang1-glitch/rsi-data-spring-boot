@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "pdf_rows": 4,
+  "excel_rows": 4,
+  "deleted": [
+    "E002"
+  ],
+  "added": [
+    "E005"
+  ],
+  "modified": [
+    {
+      "key": "E003",
+      "field": "Salary",
+      "pdf": "7200",
+      "excel": "7800"
+    }
+  ],
+  "summary": "PDF 4 行 / Excel 4 行；删除 1，新增 1，修改 1 处"
+}

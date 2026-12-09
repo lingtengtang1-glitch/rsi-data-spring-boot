@@ -1,0 +1,23 @@
+{
+  "id": "@com.horsecoder.common.whuTalent.skillTesting.core/FLOW_OP_XLSX_RECALC",
+  "name": "FLOW_OP_XLSX_RECALC",
+  "type": "flow",
+  "title": "xlsx.recalc",
+  "description": "用 LibreOffice 重算 Excel 公式，返回重算后路径（约 10 秒）",
+  "params": [{"title":"xlsxPath","name":"xlsxPath","type":"String","notnull":true},{"title":"outDir","name":"outDir","type":"String","notnull":true}],
+  "results": [{"title":"outputPath","name":"outputPath","type":"String","notnull":true}],
+  "nodes": [
+    {
+      "id": "N1",
+      "type": "event",
+      "title": "执行",
+      "reference": "FLOW_CODE_OP_XLSX_RECALC",
+      "params": [{"title":"xlsxPath","name":"xlsxPath","type":"String","notnull":true},{"title":"outDir","name":"outDir","type":"String","notnull":true}],
+      "results": [{"title":"outputPath","name":"outputPath","type":"String","notnull":true}]
+    }
+  ],
+  "routes": [
+    { "source": "start", "target": "N1", "condition": "true" },
+    { "source": "N1", "target": "end", "condition": "true" }
+  ]
+}

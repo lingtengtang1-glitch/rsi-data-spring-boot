@@ -1,0 +1,31 @@
+{
+  "id":"@com.horsecoder.common.whuTalent.skillTesting.core/FLOW_SKILL_EDIT_PDF_PDF_EDITING",
+  "name":"FLOW_SKILL_EDIT_PDF_PDF_EDITING",
+  "type":"flow",
+  "title":"edit-pdf/pdf-editing",
+  "description": "Complete guide for reading and editing PDF documents with PyMuPDF.",
+  "params":[
+    { "title":"输入", "name":"input", "type":"String", "notnull":false }
+  ],
+  "results":[
+    { "title":"结果", "name":"result", "type":"String", "notnull":true }
+  ],
+  "nodes":[
+    {
+      "id":"FLOW_NODE_SKILL_EDIT_PDF_PDF_EDITING",
+      "type":"event",
+      "title":"运行",
+      "reference":"FLOW_CODE_SKILL_EDIT_PDF_PDF_EDITING",
+      "params":[
+        { "title":"输入", "name":"input", "type":"String", "notnull":false }
+      ],
+      "results":[
+        { "title":"结果", "name":"result", "type":"String", "notnull":true }
+      ]
+    }
+  ],
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_SKILL_EDIT_PDF_PDF_EDITING", "condition":"true" },
+    { "source":"FLOW_NODE_SKILL_EDIT_PDF_PDF_EDITING", "target":"end", "condition":"true" }
+  ]
+}

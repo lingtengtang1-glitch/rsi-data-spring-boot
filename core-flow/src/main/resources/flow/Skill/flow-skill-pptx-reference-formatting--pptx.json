@@ -1,0 +1,33 @@
+{
+  "id":"@com.horsecoder.common.whuTalent.skillTesting.core/FLOW_SKILL_PPTX_REFERENCE_FORMATTING_PPTX",
+  "name":"FLOW_SKILL_PPTX_REFERENCE_FORMATTING_PPTX",
+  "type":"flow",
+  "title":"pptx-reference-formatting/pptx",
+  "description": "Presentation creation, editing, and analysis. When Claude needs to work with presentations (.pptx files) for: (1) Creating new presentations, (2) Modifying or e...",
+  "params":[
+    { "title":"输入", "name":"input", "type":"String", "notnull":false },
+    { "title":"输出", "name":"output", "type":"String", "notnull":false }
+  ],
+  "results":[
+    { "title":"结果", "name":"result", "type":"String", "notnull":true }
+  ],
+  "nodes":[
+    {
+      "id":"FLOW_NODE_SKILL_PPTX_REFERENCE_FORMATTING_PPTX",
+      "type":"event",
+      "title":"运行",
+      "reference":"FLOW_CODE_SKILL_PPTX_REFERENCE_FORMATTING_PPTX",
+      "params":[
+        { "title":"输入", "name":"input", "type":"String", "notnull":false },
+        { "title":"输出", "name":"output", "type":"String", "notnull":false }
+      ],
+      "results":[
+        { "title":"结果", "name":"result", "type":"String", "notnull":true }
+      ]
+    }
+  ],
+  "routes":[
+    { "source":"start", "target":"FLOW_NODE_SKILL_PPTX_REFERENCE_FORMATTING_PPTX", "condition":"true" },
+    { "source":"FLOW_NODE_SKILL_PPTX_REFERENCE_FORMATTING_PPTX", "target":"end", "condition":"true" }
+  ]
+}
