@@ -81,3 +81,25 @@ application-prod*.yaml
 Dockerfile.prod*
 
 core-integration/src/main/resources/gpt-key/key.json
+
+# ==================== skill-data ====================
+# Python 虚拟环境（约 256MB / 9000+ 文件，可由 requirements 重建）
+skill-data/.venv/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 大数据输入样例（约 47MB，从 skillsbench 原始仓库下载）
+skill-data/dataset/environment/
+
+# 运行产物
+skill-data/reports/
+
+# 生成的编排（运行产物，可重新生成）
+skill-data/generated/
+
+# 本地 classpath / 日志
+cp-new.txt
+*.log
